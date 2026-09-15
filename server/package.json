@@ -1,0 +1,29 @@
+{
+  "name": "server",
+  "version": "1.0.0",
+  "description": "Backend API for the Gymbook mobile application",
+  "keywords": [
+    "gymbook",
+    "backend",
+    "api",
+    "express",
+    "typescript",
+    "prisma",
+    "postgresql"
+  ],
+  "license": "MIT",
+  "author": "Vladyslav Korol",
+  "type": "module",
+  "main": "src/server.ts",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.5.1",
+    "typescript": "^7.0.2"
+  }
+}
