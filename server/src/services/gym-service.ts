@@ -1,90 +1,77 @@
 import { db } from "../prisma/db";
 
-class Booking{
-    lesson: string;
-    date: string;
-    time: number
+class GymService {
 
-    constructor(lesson: string, date: string, time: number){
-        this.lesson = lesson;
-        this.date = date;
-        this.time = time;
+    async getClasses(){
+        const classes = await db.orm.public.Lesson.all();
+        return classes
     }
 
-}
+    async createBooking(lessonId: number, userId: number) {
+        const booking = await db.orm.public.Booking.create({
+            lessonId,
+            userId
+        });
 
-class Result{
-    lesson: string;
-    result: number;
-    measure: string;
-    date: string;
-
-    constructor(lesson: string, result: number, measure: string, date: string){
-        this.lesson = lesson;
-        this.result = result;
-        this.measure = measure;
-        this.date = date;
+        return booking;
     }
-}
 
-async function createBookings(lesson: string, date: string,time: number) {
-    const booking = await db.orm.public.Booking.create({
-            lesson,
+    async getBookings() {
+        const bookings = await db.orm.public.Booking.all();
+
+        return bookings;
+    }
+
+    async createResult(
+        exercise: string,
+        value: number,
+        unit: string,
+        date: string,
+        userId: number
+    ) {
+        const tracker = await db.orm.public.Result.create({
+            exercise,
+            value,
+            unit,
             date,
-            time 
-    });
+            userId
+        });
 
-    return booking;
+        return tracker;
+    }
+
+    async getResults() {
+        const results = await db.orm.public.Result.all();
+
+        return results;
+    }
+
+    async updateResult(
+        id: number,
+        exercise: string,
+        value: number,
+        unit: string,
+        date: string
+    ) {
+        const tracker = await db.orm.public.Result
+            .where({ id })
+            .update({
+                exercise,
+                value,
+                unit,
+                date
+            });
+
+        return tracker;
+    }
+
+    async deleteResult(id: number) {
+        const tracker = await db.orm.public.Result
+            .where({ id })
+            .delete();
+
+        return tracker;
+    }
 }
 
-async function getBookings() {
-    const bookings = await db.orm.public.Booking.all();
-    return bookings;
-}
-
-async function createResults(lesson: string, result: number, measure: string, date: string){
-    const createTracker = await db.orm.public.Result.create({
-        lesson,
-        result,
-        measure,
-        date
-    });
-
-    return createTracker;
-}
-
-async function getResults(){
-    const getTracker = await db.orm.public.Result.all();
-    return getTracker;
-}
-
-async function updateResults(id: number, lesson: string, result: number, measure: string, date: string){
-    const updateTracker = await db.orm.public.Result
-    .where({id})
-    .update({
-        lesson, 
-        result, 
-        measure, 
-        date
-    })
-
-    return updateTracker;
-
-}
-
-async function deleteResults(id: number){
-    const deleteTracker = await db.orm.public.Result
-    .where({id})
-    .delete();
-
-    return deleteTracker;
-}
-
-export default {
-    createBookings,
-    getBookings,
-    createResults,
-    getResults,
-    updateResults,
-    deleteResults
-};
+export default new GymService();

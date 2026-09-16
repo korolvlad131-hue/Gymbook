@@ -3,9 +3,14 @@ import controller from "../controller/gym-controller";
 
 const router = express.Router();
 
-router.get();
-router.post();
-router.patch();
-router.delete();
+router.get("/classes", controller.getClasses);
+
+router.get("/bookings", controller.getBookings);
+router.post("/bookings", controller.createBooking);
+
+router.get("/results", controller.getResults);
+router.post("/results", controller.createResult);
+router.patch("/results/:id", controller.updateResult);
+router.delete("/results/:id", controller.deleteResult);
 
 export default router;

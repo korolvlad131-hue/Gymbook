@@ -1,36 +1,38 @@
 // use prisma-8
 
 model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  username  String?
-  name      String?
-  posts     Post[]
-  createdAt TimestamptzString @default(now())
-  updatedAt temporal.updatedAtString()
-}
-
-model Post {
-  id        Int      @id @default(autoincrement())
-  title     String
-  content   String?
-  author    User     @relation(fields: [authorId], references: [id])
-  authorId  Int
-  createdAt TimestamptzString @default(now())
-  updatedAt temporal.updatedAtString()
+  id       Int       @id @default(autoincrement())
+  name     String
+  bookings Booking[]
+  results  Result[]
 }
 
 model Booking {
-  id       Int       @id @default(autoincrement())
-  lesson   String
-  date     TimestamptzString
-  time     Int
+  id       Int @id @default(autoincrement())
+
+  lessonId Int
+  lesson   Lesson @relation(fields: [lessonId], references: [id])
+
+  userId   Int
+  user     User @relation(fields: [userId], references: [id])
 }
 
-model Result{
-  id        Int      @id @default(autoincrement())
-  lesson   String
-  result   Int
-  measure  String
+model Result {
+  id       Int @id @default(autoincrement())
+  exercise String
+  value    Int
+  unit     String
   date     TimestamptzString
+
+  userId   Int
+  user     User @relation(fields: [userId], references: [id])
+}
+
+model Lesson {
+  id       Int @id @default(autoincrement())
+  trainer  String
+  lesson   String
+  date     TimestamptzString
+  time     String
+  bookings Booking[]
 }
