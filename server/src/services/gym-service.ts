@@ -1,13 +1,41 @@
 import { db } from "../prisma/db";
+import { AppError } from "../middleware/error-middleware";
 
 class GymService {
 
     async getClasses(){
         const classes = await db.orm.public.Lesson.all();
-        return classes
+        return classes;
     }
 
     async createBooking(lessonId: number, userId: number) {
+        const lesson = await db.orm.public.Lesson
+            .where({ id: lessonId })
+            .first();
+
+        if (!lesson) {
+            throw new AppError("Lesson not found", 404);
+        }
+
+        const user = await db.orm.public.User
+            .where({ id: userId })
+            .first();
+
+        if (!user) {
+            throw new AppError("User not found", 404);
+        }
+
+        const existingBooking = await db.orm.public.Booking
+            .where({
+                lessonId,
+                userId
+            })
+            .first();
+
+        if (existingBooking) {
+            throw new AppError("Lesson already booked", 409);
+        }
+
         const booking = await db.orm.public.Booking.create({
             lessonId,
             userId
@@ -29,6 +57,30 @@ class GymService {
         date: string,
         userId: number
     ) {
+        if (!exercise.trim()) {
+            throw new AppError("Exercise is required", 400);
+        }
+
+        if (!Number.isFinite(value) || value < 0) {
+            throw new AppError("Invalid result value", 400);
+        }
+
+        if (!unit.trim()) {
+            throw new AppError("Unit is required", 400);
+        }
+
+        if (Number.isNaN(Date.parse(date))) {
+            throw new AppError("Invalid date", 400);
+        }
+
+        const user = await db.orm.public.User
+            .where({ id: userId })
+            .first();
+
+        if (!user) {
+            throw new AppError("User not found", 404);
+        }
+
         const tracker = await db.orm.public.Result.create({
             exercise,
             value,
@@ -53,6 +105,34 @@ class GymService {
         unit: string,
         date: string
     ) {
+        if (!Number.isInteger(id) || id <= 0) {
+            throw new AppError("Invalid result ID", 400);
+        }
+
+        if (!exercise.trim()) {
+            throw new AppError("Exercise is required", 400);
+        }
+
+        if (!Number.isFinite(value) || value < 0) {
+            throw new AppError("Invalid result value", 400);
+        }
+
+        if (!unit.trim()) {
+            throw new AppError("Unit is required", 400);
+        }
+
+        if (Number.isNaN(Date.parse(date))) {
+            throw new AppError("Invalid date", 400);
+        }
+
+        const result = await db.orm.public.Result
+            .where({ id })
+            .first();
+
+        if (!result) {
+            throw new AppError("Result not found", 404);
+        }
+
         const tracker = await db.orm.public.Result
             .where({ id })
             .update({
@@ -66,6 +146,18 @@ class GymService {
     }
 
     async deleteResult(id: number) {
+        if (!Number.isInteger(id) || id <= 0) {
+            throw new AppError("Invalid result ID", 400);
+        }
+
+        const result = await db.orm.public.Result
+            .where({ id })
+            .first();
+
+        if (!result) {
+            throw new AppError("Result not found", 404);
+        }
+
         const tracker = await db.orm.public.Result
             .where({ id })
             .delete();
