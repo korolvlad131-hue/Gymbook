@@ -8,6 +8,8 @@ import {
     Alert,
 } from "react-native";
 
+import { SafeAreaView } from "react-native-safe-area-context";
+
 import {
     useFocusEffect,
 } from "@react-navigation/native";
@@ -27,6 +29,8 @@ import {
 
 import { styles } from "../styles/style";
 
+import TrackerIcon from "../images-backup/tracker.svg";
+
 
 type CalendarNavigationProp = NativeStackNavigationProp<
     RootStackParamList,
@@ -36,6 +40,9 @@ type CalendarNavigationProp = NativeStackNavigationProp<
 type Props = {
     navigation: CalendarNavigationProp;
 };
+
+
+const USER_ID = 1;
 
 
 const MONTHS = [
@@ -52,6 +59,7 @@ const MONTHS = [
     "Листопад",
     "Грудень",
 ];
+
 
 const WEEK_DAYS = [
     "Пн",
@@ -82,10 +90,11 @@ const Calendar = ({ navigation }: Props) => {
 
     const loadCalendarData = async () => {
         try {
-            const [classesData, bookingsData] = await Promise.all([
-                getClasses(),
-                getBookings(),
-            ]);
+            const [classesData, bookingsData] =
+                await Promise.all([
+                    getClasses(),
+                    getBookings(),
+                ]);
 
             setLessons(classesData);
             setBookings(bookingsData);
@@ -163,199 +172,283 @@ const Calendar = ({ navigation }: Props) => {
 
     const calendarCells: (number | null)[] = [];
 
+
     for (let i = 0; i < mondayFirstOffset; i++) {
         calendarCells.push(null);
     }
+
 
     for (let day = 1; day <= daysInMonth; day++) {
         calendarCells.push(day);
     }
 
 
-    const bookedLessons = bookings
+    const userBookings = bookings.filter(
+        (booking) => booking.userId === USER_ID
+    );
+
+
+    const bookedLessons = userBookings
         .map((booking) => {
             return lessons.find(
-                (lesson) => lesson.id === booking.lessonId
+                (lesson) =>
+                    lesson.id === booking.lessonId
             );
         })
-        .filter((lesson): lesson is Lesson => lesson !== undefined);
-
-
-    const selectedLessons = bookedLessons.filter((lesson) => {
-        const lessonDate = new Date(lesson.date);
-
-        return (
-            lessonDate.getFullYear() === currentYear &&
-            lessonDate.getMonth() === currentMonth &&
-            lessonDate.getDate() === selectedDay
+        .filter(
+            (lesson): lesson is Lesson =>
+                lesson !== undefined
         );
-    });
+
+
+    const selectedLessons = bookedLessons.filter(
+        (lesson) => {
+            const [year, month, day] = lesson.date
+                .slice(0, 10)
+                .split("-")
+                .map(Number);
+
+            return (
+                year === currentYear &&
+                month - 1 === currentMonth &&
+                day === selectedDay
+            );
+        }
+    );
 
 
     const hasBookingOnDay = (day: number) => {
         return bookedLessons.some((lesson) => {
-            const lessonDate = new Date(lesson.date);
+            const [year, month, lessonDay] =
+                lesson.date
+                    .slice(0, 10)
+                    .split("-")
+                    .map(Number);
 
             return (
-                lessonDate.getFullYear() === currentYear &&
-                lessonDate.getMonth() === currentMonth &&
-                lessonDate.getDate() === day
+                year === currentYear &&
+                month - 1 === currentMonth &&
+                lessonDay === day
             );
         });
     };
 
 
     return (
-        <ScrollView
-            style={styles.screen}
-            contentContainerStyle={styles.scrollContent}
-        >
-            <View style={styles.header}>
-                <Pressable onPress={openMenu}>
-                    <Text style={styles.headerTitle}>
-                        Gymbook
+        <SafeAreaView style={styles.screen}>
+            <ScrollView
+                style={styles.screen}
+                contentContainerStyle={
+                    styles.scrollContent
+                }
+                showsVerticalScrollIndicator={false}
+            >
+                <View style={styles.header}>
+                    <Pressable
+                        onPress={openMenu}
+                    >
+                        <Text style={styles.headerTitle}>
+                            Gymbook
+                        </Text>
+                    </Pressable>
+
+                    <Pressable
+                        style={styles.headerIcon}
+                        onPress={openTracker}
+                    >
+                        <TrackerIcon
+                            width={28}
+                            height={28}
+                            fill="#FFFFFF"
+                        />
+                    </Pressable>
+                </View>
+
+
+                <View style={styles.content}>
+                    <Text
+                        style={[
+                            styles.title,
+                            {
+                                textAlign: "center",
+                            },
+                        ]}
+                    >
+                        Календар
                     </Text>
-                </Pressable>
-
-                <Pressable onPress={openTracker}>
-                    <Text style={styles.headerTitle}>
-                        Трекер
-                    </Text>
-                </Pressable>
-            </View>
 
 
-            <View style={styles.content}>
-                <Text style={styles.title}>
-                    Календар
-                </Text>
+                    <View style={styles.calendarContainer}>
+                        <View style={styles.calendarHeader}>
+                            <Pressable
+                                onPress={previousMonth}
+                            >
+                                <Text
+                                    style={styles.calendarTitle}
+                                >
+                                    ←
+                                </Text>
+                            </Pressable>
 
-
-                <View style={styles.calendarContainer}>
-                    <View style={styles.calendarHeader}>
-                        <Pressable onPress={previousMonth}>
-                            <Text style={styles.calendarTitle}>
-                                ←
+                            <Text
+                                style={styles.calendarTitle}
+                            >
+                                {MONTHS[currentMonth]}{" "}
+                                {currentYear}
                             </Text>
-                        </Pressable>
 
-                        <Text style={styles.calendarTitle}>
-                            {MONTHS[currentMonth]} {currentYear}
+                            <Pressable
+                                onPress={nextMonth}
+                            >
+                                <Text
+                                    style={styles.calendarTitle}
+                                >
+                                    →
+                                </Text>
+                            </Pressable>
+                        </View>
+
+
+                        <View style={styles.calendarWeek}>
+                            {WEEK_DAYS.map((weekDay) => (
+                                <Text
+                                    key={weekDay}
+                                    style={
+                                        styles.calendarWeekDay
+                                    }
+                                >
+                                    {weekDay}
+                                </Text>
+                            ))}
+                        </View>
+
+
+                        <View style={styles.calendarGrid}>
+                            {calendarCells.map(
+                                (day, index) => {
+                                    if (day === null) {
+                                        return (
+                                            <View
+                                                key={`empty-${index}`}
+                                                style={{
+                                                    width: "14.2857%",
+                                                    paddingVertical: 7,
+                                                }}
+                                            />
+                                        );
+                                    }
+
+
+                                    const selected =
+                                        day === selectedDay;
+
+                                    const booked =
+                                        hasBookingOnDay(day);
+
+
+                                    return (
+                                        <Pressable
+                                            key={day}
+                                            style={{
+                                                width: "14.2857%",
+                                            }}
+                                            onPress={() =>
+                                                setSelectedDay(day)
+                                            }
+                                        >
+                                            <Text
+                                                style={[
+                                                    styles.calendarDay,
+                                                    selected &&
+                                                        styles.calendarDayActive,
+                                                    booked && {
+                                                        fontWeight:
+                                                            "700",
+                                                        textDecorationLine:
+                                                            "underline",
+                                                    },
+                                                ]}
+                                            >
+                                                {day}
+                                            </Text>
+                                        </Pressable>
+                                    );
+                                }
+                            )}
+                        </View>
+                    </View>
+
+
+                    <View style={styles.eventsContainer}>
+                        <Text style={styles.eventsDate}>
+                            {selectedDay}{" "}
+                            {MONTHS[
+                                currentMonth
+                            ].toLowerCase()}{" "}
+                            {currentYear}
                         </Text>
 
-                        <Pressable onPress={nextMonth}>
-                            <Text style={styles.calendarTitle}>
-                                →
-                            </Text>
-                        </Pressable>
-                    </View>
 
-
-                    <View style={styles.calendarWeek}>
-                        {WEEK_DAYS.map((weekDay) => (
-                            <Text
-                                key={weekDay}
-                                style={styles.calendarWeekDay}
-                            >
-                                {weekDay}
-                            </Text>
-                        ))}
-                    </View>
-
-
-                    <View style={styles.calendarGrid}>
-                        {calendarCells.map((day, index) => {
-                            if (day === null) {
-                                return (
-                                    <View
-                                        key={`empty-${index}`}
-                                        style={{
-                                            width: "14.2857%",
-                                            paddingVertical: 7,
-                                        }}
-                                    />
-                                );
-                            }
-
-                            const selected =
-                                day === selectedDay;
-
-                            const booked =
-                                hasBookingOnDay(day);
-
-                            return (
-                                <Pressable
-                                    key={day}
-                                    style={{
-                                        width: "14.2857%",
-                                    }}
-                                    onPress={() => setSelectedDay(day)}
+                        {selectedLessons.length === 0 ? (
+                            <View style={styles.eventCard}>
+                                <Text
+                                    style={styles.eventText}
                                 >
-                                    <Text
-                                        style={[
-                                            styles.calendarDay,
-                                            selected &&
-                                                styles.calendarDayActive,
-                                            booked && {
-                                                fontWeight: "700",
-                                                textDecorationLine:
-                                                    "underline",
-                                            },
-                                        ]}
-                                    >
-                                        {day}
-                                    </Text>
-                                </Pressable>
-                            );
-                        })}
-                    </View>
-                </View>
-
-
-                <View style={styles.eventsContainer}>
-                    <Text style={styles.eventsDate}>
-                        {selectedDay}{" "}
-                        {MONTHS[currentMonth].toLowerCase()}{" "}
-                        {currentYear}
-                    </Text>
-
-
-                    {selectedLessons.length === 0 ? (
-                        <View style={styles.eventCard}>
-                            <Text style={styles.eventText}>
-                                На цей день заброньованих занять немає.
-                            </Text>
-                        </View>
-                    ) : (
-                        selectedLessons.map((lesson) => (
-                            <View
-                                key={lesson.id}
-                                style={styles.eventCard}
-                            >
-                                <Text style={styles.eventTime}>
-                                    {lesson.time}
-                                </Text>
-
-                                <Text style={styles.eventText}>
-                                    {lesson.lesson}
-                                </Text>
-
-                                <Text style={styles.eventText}>
-                                    Тренер: {lesson.trainer}
+                                    На цей день
+                                    заброньованих занять
+                                    немає.
                                 </Text>
                             </View>
-                        ))
-                    )}
+                        ) : (
+                            selectedLessons.map(
+                                (lesson) => (
+                                    <View
+                                        key={lesson.id}
+                                        style={
+                                            styles.eventCard
+                                        }
+                                    >
+                                        <Text
+                                            style={
+                                                styles.eventTime
+                                            }
+                                        >
+                                            {lesson.time}
+                                        </Text>
+
+                                        <Text
+                                            style={
+                                                styles.eventText
+                                            }
+                                        >
+                                            {lesson.lesson}
+                                        </Text>
+
+                                        <Text
+                                            style={
+                                                styles.eventText
+                                            }
+                                        >
+                                            Тренер:{" "}
+                                            {lesson.trainer}
+                                        </Text>
+                                    </View>
+                                )
+                            )
+                        )}
+                    </View>
                 </View>
-            </View>
 
 
-            <View style={styles.footer}>
-                <Text style={styles.secondaryText}>
-                    Gymbook
-                </Text>
-            </View>
-        </ScrollView>
+                <View style={styles.footer}>
+                    <Text
+                        style={styles.secondaryText}
+                    >
+                        Gymbook
+                    </Text>
+                </View>
+            </ScrollView>
+        </SafeAreaView>
     );
 };
 

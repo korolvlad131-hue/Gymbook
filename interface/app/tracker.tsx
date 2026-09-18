@@ -10,6 +10,8 @@ import {
     Alert,
 } from "react-native";
 
+import { SafeAreaView } from "react-native-safe-area-context";
+
 import { useFocusEffect } from "@react-navigation/native";
 
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -28,6 +30,8 @@ import {
 
 import { styles } from "../styles/style";
 
+import CalendarIcon from "../images-backup/calendar.svg";
+
 
 type TrackerNavigationProp = NativeStackNavigationProp<
     RootStackParamList,
@@ -39,10 +43,23 @@ type Props = {
 };
 
 
+const USER_ID = 1;
+
+const UNITS = [
+    "кг",
+    "км",
+    "м",
+    "хв",
+    "сек",
+    "разів",
+];
+
+
 const Tracker = ({ navigation }: Props) => {
     const [results, setResults] = useState<Result[]>([]);
 
     const [modalVisible, setModalVisible] = useState(false);
+
     const [editingResult, setEditingResult] =
         useState<Result | null>(null);
 
@@ -58,10 +75,13 @@ const Tracker = ({ navigation }: Props) => {
         try {
             const resultsData = await getResults();
 
-            const sortedResults = [...resultsData].sort(
+            const userResults = resultsData.filter(
+                (result) => result.userId === USER_ID
+            );
+
+            const sortedResults = [...userResults].sort(
                 (a, b) =>
-                    new Date(b.date).getTime() -
-                    new Date(a.date).getTime()
+                    b.date.localeCompare(a.date)
             );
 
             setResults(sortedResults);
@@ -102,12 +122,11 @@ const Tracker = ({ navigation }: Props) => {
     };
 
 
-    const openAddModal = () => {
-        resetForm();
-
+    const getTodayDate = () => {
         const today = new Date();
 
         const year = today.getFullYear();
+
         const month = String(
             today.getMonth() + 1
         ).padStart(2, "0");
@@ -116,7 +135,14 @@ const Tracker = ({ navigation }: Props) => {
             today.getDate()
         ).padStart(2, "0");
 
-        setDate(`${year}-${month}-${day}`);
+        return `${year}-${month}-${day}`;
+    };
+
+
+    const openAddModal = () => {
+        resetForm();
+
+        setDate(getTodayDate());
 
         setModalVisible(true);
     };
@@ -140,59 +166,104 @@ const Tracker = ({ navigation }: Props) => {
         }
 
         setModalVisible(false);
+
         resetForm();
     };
 
 
+    const isValidDate = (dateValue: string) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+            return false;
+        }
+
+        const [year, month, day] = dateValue
+            .split("-")
+            .map(Number);
+
+        const createdDate = new Date(
+            year,
+            month - 1,
+            day
+        );
+
+        return (
+            createdDate.getFullYear() === year &&
+            createdDate.getMonth() === month - 1 &&
+            createdDate.getDate() === day
+        );
+    };
+
+
     const validateForm = () => {
-        if (!exercise.trim()) {
+        const cleanExercise = exercise.trim();
+
+        if (
+            cleanExercise.length < 2 ||
+            !/^[A-Za-zА-Яа-яІіЇїЄєҐґ' -]+$/.test(
+                cleanExercise
+            )
+        ) {
             Alert.alert(
                 "Помилка",
-                "Введіть назву вправи."
+                "Введіть коректну назву вправи."
             );
 
             return false;
         }
+
 
         const numericValue = Number(value);
 
         if (
             !value.trim() ||
-            !Number.isFinite(numericValue) ||
-            numericValue < 0
+            !Number.isInteger(numericValue) ||
+            numericValue <= 0 ||
+            numericValue > 999999
         ) {
             Alert.alert(
                 "Помилка",
-                "Введіть коректний результат."
+                "Результат повинен бути цілим числом більше 0."
             );
 
             return false;
         }
 
-        if (!unit.trim()) {
+
+        if (!UNITS.includes(unit)) {
             Alert.alert(
                 "Помилка",
-                "Введіть одиницю вимірювання."
+                "Оберіть одиницю вимірювання."
             );
 
             return false;
         }
 
-        if (
-            !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-            Number.isNaN(
-                Date.parse(`${date}T12:00:00Z`)
-            )
-        ) {
+
+        if (!isValidDate(date)) {
             Alert.alert(
                 "Помилка",
-                "Введіть дату у форматі YYYY-MM-DD."
+                "Введіть правильну дату у форматі YYYY-MM-DD."
             );
 
             return false;
         }
+
 
         return true;
+    };
+
+
+    const formatDate = (dateValue: string) => {
+        const cleanDate = dateValue.slice(0, 10);
+
+        if (!isValidDate(cleanDate)) {
+            return "Некоректна дата";
+        }
+
+        const [year, month, day] =
+            cleanDate.split("-");
+
+        return `${day}.${month}.${year}`;
     };
 
 
@@ -202,7 +273,9 @@ const Tracker = ({ navigation }: Props) => {
         }
 
         const numericValue = Number(value);
-        const isoDate = `${date}T12:00:00.000Z`;
+
+        const isoDate =
+            `${date}T12:00:00.000Z`;
 
         try {
             setLoading(true);
@@ -212,7 +285,7 @@ const Tracker = ({ navigation }: Props) => {
                     editingResult.id,
                     exercise.trim(),
                     numericValue,
-                    unit.trim(),
+                    unit,
                     isoDate
                 );
 
@@ -224,9 +297,9 @@ const Tracker = ({ navigation }: Props) => {
                 await createResult(
                     exercise.trim(),
                     numericValue,
-                    unit.trim(),
+                    unit,
                     isoDate,
-                    1
+                    USER_ID
                 );
 
                 Alert.alert(
@@ -236,6 +309,7 @@ const Tracker = ({ navigation }: Props) => {
             }
 
             setModalVisible(false);
+
             resetForm();
 
             await loadResults();
@@ -264,15 +338,18 @@ const Tracker = ({ navigation }: Props) => {
                 {
                     text: "Видалити",
                     style: "destructive",
+
                     onPress: async () => {
                         try {
                             await deleteResult(result.id);
 
-                            setResults((currentResults) =>
-                                currentResults.filter(
-                                    (item) =>
-                                        item.id !== result.id
-                                )
+                            setResults(
+                                (currentResults) =>
+                                    currentResults.filter(
+                                        (item) =>
+                                            item.id !==
+                                            result.id
+                                    )
                             );
                         } catch (error) {
                             const message =
@@ -293,237 +370,369 @@ const Tracker = ({ navigation }: Props) => {
 
 
     return (
-        <ScrollView
-            style={styles.screen}
-            contentContainerStyle={styles.scrollContent}
-            keyboardShouldPersistTaps="handled"
-        >
-            <View style={styles.header}>
-                <Pressable onPress={openMenu}>
-                    <Text style={styles.headerTitle}>
-                        Gymbook
-                    </Text>
-                </Pressable>
-
-                <Pressable onPress={openCalendar}>
-                    <Text style={styles.headerTitle}>
-                        Календар
-                    </Text>
-                </Pressable>
-            </View>
-
-
-            <View style={styles.trackerList}>
-                <Text style={styles.title}>
-                    Особисті результати
-                </Text>
-
-
-                {results.length === 0 ? (
-                    <View style={styles.trackerCard}>
-                        <Text style={styles.text}>
-                            Результатів поки немає.
-                        </Text>
-
-                        <Text style={styles.secondaryText}>
-                            Додайте перший результат тренування.
-                        </Text>
-                    </View>
-                ) : (
-                    results.map((result) => (
-                        <View
-                            key={result.id}
-                            style={styles.trackerCard}
-                        >
-                            <View style={styles.trackerHeader}>
-                                <View>
-                                    <Text style={styles.trackerExercise}>
-                                        {result.exercise}
-                                    </Text>
-
-                                    <Text style={styles.trackerValue}>
-                                        {result.value} {result.unit}
-                                    </Text>
-
-                                    <Text style={styles.trackerDate}>
-                                        {new Date(
-                                            result.date
-                                        ).toLocaleDateString(
-                                            "uk-UA"
-                                        )}
-                                    </Text>
-                                </View>
-
-
-                                <View style={styles.trackerActions}>
-                                    <Pressable
-                                        style={styles.primaryButton}
-                                        onPress={() =>
-                                            openEditModal(result)
-                                        }
-                                    >
-                                        <Text
-                                            style={
-                                                styles.primaryButtonText
-                                            }
-                                        >
-                                            Ред.
-                                        </Text>
-                                    </Pressable>
-
-                                    <Pressable
-                                        style={styles.dangerButton}
-                                        onPress={() =>
-                                            handleDelete(result)
-                                        }
-                                    >
-                                        <Text
-                                            style={
-                                                styles.dangerButtonText
-                                            }
-                                        >
-                                            ×
-                                        </Text>
-                                    </Pressable>
-                                </View>
-                            </View>
-                        </View>
-                    ))
-                )}
-            </View>
-
-
-            <Pressable
-                style={styles.addResultButton}
-                onPress={openAddModal}
+        <SafeAreaView style={styles.screen}>
+            <ScrollView
+                style={styles.screen}
+                contentContainerStyle={
+                    styles.scrollContent
+                }
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
             >
-                <Text style={styles.primaryButtonText}>
-                    + Додати результат
-                </Text>
-            </Pressable>
+                <View style={styles.header}>
+                    <Pressable onPress={openMenu}>
+                        <Text style={styles.headerTitle}>
+                            Gymbook
+                        </Text>
+                    </Pressable>
+
+                    <Pressable
+                        style={styles.headerIcon}
+                        onPress={openCalendar}
+                    >
+                        <CalendarIcon
+                            width={28}
+                            height={28}
+                            fill="#FFFFFF"
+                        />
+                    </Pressable>
+                </View>
 
 
-            <View style={styles.footer}>
-                <Text style={styles.secondaryText}>
-                    Gymbook
-                </Text>
-            </View>
+                <View style={styles.trackerList}>
+                    <Text
+                        style={[
+                            styles.title,
+                            {
+                                textAlign: "center",
+                            },
+                        ]}
+                    >
+                        Особисті результати
+                    </Text>
 
 
-            <Modal
-                visible={modalVisible}
-                transparent={true}
-                animationType="fade"
-                onRequestClose={closeModal}
-            >
-                <ScrollView
-                    contentContainerStyle={styles.modalOverlay}
-                    keyboardShouldPersistTaps="handled"
-                >
-                    <View style={styles.bookingModal}>
-                        <View style={styles.modalHeader}>
-                            <Text style={styles.modalTitle}>
-                                {editingResult
-                                    ? "Редагування"
-                                    : "Новий результат"}
+                    {results.length === 0 ? (
+                        <View style={styles.trackerCard}>
+                            <Text style={styles.text}>
+                                Результатів поки немає.
                             </Text>
 
-                            <Pressable
-                                onPress={closeModal}
-                                disabled={loading}
+                            <Text
+                                style={styles.secondaryText}
                             >
-                                <Text style={styles.modalTitle}>
-                                    ×
-                                </Text>
-                            </Pressable>
+                                Додайте перший результат
+                                тренування.
+                            </Text>
                         </View>
-
-
-                        <Text style={styles.modalLabel}>
-                            Вправа
-                        </Text>
-
-                        <TextInput
-                            style={styles.modalInput}
-                            value={exercise}
-                            onChangeText={setExercise}
-                            placeholder="Наприклад: Жим лежачи"
-                        />
-
-
-                        <Text style={styles.modalLabel}>
-                            Результат
-                        </Text>
-
-                        <TextInput
-                            style={styles.modalInput}
-                            value={value}
-                            onChangeText={setValue}
-                            placeholder="Наприклад: 80"
-                            keyboardType="numeric"
-                        />
-
-
-                        <Text style={styles.modalLabel}>
-                            Одиниця вимірювання
-                        </Text>
-
-                        <TextInput
-                            style={styles.modalInput}
-                            value={unit}
-                            onChangeText={setUnit}
-                            placeholder="кг, км, хв..."
-                        />
-
-
-                        <Text style={styles.modalLabel}>
-                            Дата
-                        </Text>
-
-                        <TextInput
-                            style={styles.modalInput}
-                            value={date}
-                            onChangeText={setDate}
-                            placeholder="YYYY-MM-DD"
-                            autoCapitalize="none"
-                        />
-
-
-                        <View style={styles.modalButtons}>
-                            <Pressable
-                                style={[
-                                    styles.dangerButton,
-                                    styles.modalButton,
-                                ]}
-                                onPress={closeModal}
-                                disabled={loading}
+                    ) : (
+                        results.map((result) => (
+                            <View
+                                key={result.id}
+                                style={styles.trackerCard}
                             >
-                                <Text style={styles.dangerButtonText}>
-                                    Скасувати
-                                </Text>
-                            </Pressable>
+                                <View
+                                    style={
+                                        styles.trackerHeader
+                                    }
+                                >
+                                    <View>
+                                        <Text
+                                            style={
+                                                styles.trackerExercise
+                                            }
+                                        >
+                                            {result.exercise}
+                                        </Text>
 
-                            <Pressable
-                                style={[
-                                    styles.primaryButton,
-                                    styles.modalButton,
-                                ]}
-                                onPress={saveResult}
-                                disabled={loading}
+                                        <Text
+                                            style={
+                                                styles.trackerValue
+                                            }
+                                        >
+                                            {result.value}{" "}
+                                            {result.unit}
+                                        </Text>
+
+                                        <Text
+                                            style={
+                                                styles.trackerDate
+                                            }
+                                        >
+                                            {formatDate(
+                                                result.date
+                                            )}
+                                        </Text>
+                                    </View>
+
+
+                                    <View
+                                        style={
+                                            styles.trackerActions
+                                        }
+                                    >
+                                        <Pressable
+                                            style={
+                                                styles.primaryButton
+                                            }
+                                            onPress={() =>
+                                                openEditModal(
+                                                    result
+                                                )
+                                            }
+                                        >
+                                            <Text
+                                                style={
+                                                    styles.primaryButtonText
+                                                }
+                                            >
+                                                Ред.
+                                            </Text>
+                                        </Pressable>
+
+                                        <Pressable
+                                            style={
+                                                styles.dangerButton
+                                            }
+                                            onPress={() =>
+                                                handleDelete(
+                                                    result
+                                                )
+                                            }
+                                        >
+                                            <Text
+                                                style={
+                                                    styles.dangerButtonText
+                                                }
+                                            >
+                                                ×
+                                            </Text>
+                                        </Pressable>
+                                    </View>
+                                </View>
+                            </View>
+                        ))
+                    )}
+                </View>
+
+
+                <Pressable
+                    style={styles.addResultButton}
+                    onPress={openAddModal}
+                >
+                    <Text
+                        style={styles.primaryButtonText}
+                    >
+                        + Додати результат
+                    </Text>
+                </Pressable>
+
+
+                <View style={styles.footer}>
+                    <Text
+                        style={styles.secondaryText}
+                    >
+                        Gymbook
+                    </Text>
+                </View>
+
+
+                <Modal
+                    visible={modalVisible}
+                    transparent={true}
+                    animationType="fade"
+                    onRequestClose={closeModal}
+                >
+                    <ScrollView
+                        contentContainerStyle={
+                            styles.modalOverlay
+                        }
+                        keyboardShouldPersistTaps="handled"
+                    >
+                        <View style={styles.bookingModal}>
+                            <View
+                                style={styles.modalHeader}
                             >
-                                <Text style={styles.primaryButtonText}>
-                                    {loading
-                                        ? "Збереження..."
-                                        : editingResult
-                                            ? "Зберегти"
-                                            : "Додати"}
+                                <Text
+                                    style={styles.modalTitle}
+                                >
+                                    {editingResult
+                                        ? "Редагування"
+                                        : "Новий результат"}
                                 </Text>
-                            </Pressable>
+
+                                <Pressable
+                                    onPress={closeModal}
+                                    disabled={loading}
+                                >
+                                    <Text
+                                        style={
+                                            styles.modalTitle
+                                        }
+                                    >
+                                        ×
+                                    </Text>
+                                </Pressable>
+                            </View>
+
+
+                            <Text style={styles.modalLabel}>
+                                Вправа
+                            </Text>
+
+                            <TextInput
+                                style={styles.modalInput}
+                                value={exercise}
+                                onChangeText={(text) =>
+                                    setExercise(
+                                        text.replace(
+                                            /[^A-Za-zА-Яа-яІіЇїЄєҐґ' -]/g,
+                                            ""
+                                        )
+                                    )
+                                }
+                                placeholder="Наприклад: Жим лежачи"
+                                maxLength={50}
+                            />
+
+
+                            <Text style={styles.modalLabel}>
+                                Результат
+                            </Text>
+
+                            <TextInput
+                                style={styles.modalInput}
+                                value={value}
+                                onChangeText={(text) =>
+                                    setValue(
+                                        text.replace(
+                                            /[^0-9]/g,
+                                            ""
+                                        )
+                                    )
+                                }
+                                placeholder="Наприклад: 80"
+                                keyboardType="number-pad"
+                                maxLength={6}
+                            />
+
+
+                            <Text style={styles.modalLabel}>
+                                Одиниця вимірювання
+                            </Text>
+
+                            <View
+                                style={{
+                                    flexDirection: "row",
+                                    flexWrap: "wrap",
+                                    gap: 8,
+                                    marginBottom: 16,
+                                }}
+                            >
+                                {UNITS.map(
+                                    (unitOption) => (
+                                        <Pressable
+                                            key={unitOption}
+                                            onPress={() =>
+                                                setUnit(
+                                                    unitOption
+                                                )
+                                            }
+                                            style={[
+                                                styles.primaryButton,
+                                                {
+                                                    paddingVertical: 8,
+                                                    paddingHorizontal: 14,
+                                                    opacity:
+                                                        unit ===
+                                                        unitOption
+                                                            ? 1
+                                                            : 0.55,
+                                                },
+                                            ]}
+                                        >
+                                            <Text
+                                                style={
+                                                    styles.primaryButtonText
+                                                }
+                                            >
+                                                {unitOption}
+                                            </Text>
+                                        </Pressable>
+                                    )
+                                )}
+                            </View>
+
+
+                            <Text style={styles.modalLabel}>
+                                Дата
+                            </Text>
+
+                            <TextInput
+                                style={styles.modalInput}
+                                value={date}
+                                onChangeText={(text) =>
+                                    setDate(
+                                        text
+                                            .replace(
+                                                /[^0-9-]/g,
+                                                ""
+                                            )
+                                            .slice(0, 10)
+                                    )
+                                }
+                                placeholder="YYYY-MM-DD"
+                                keyboardType="number-pad"
+                                maxLength={10}
+                            />
+
+
+                            <View
+                                style={styles.modalButtons}
+                            >
+                                <Pressable
+                                    style={[
+                                        styles.dangerButton,
+                                        styles.modalButton,
+                                    ]}
+                                    onPress={closeModal}
+                                    disabled={loading}
+                                >
+                                    <Text
+                                        style={
+                                            styles.dangerButtonText
+                                        }
+                                    >
+                                        Скасувати
+                                    </Text>
+                                </Pressable>
+
+                                <Pressable
+                                    style={[
+                                        styles.primaryButton,
+                                        styles.modalButton,
+                                    ]}
+                                    onPress={saveResult}
+                                    disabled={loading}
+                                >
+                                    <Text
+                                        style={
+                                            styles.primaryButtonText
+                                        }
+                                    >
+                                        {loading
+                                            ? "Збереження..."
+                                            : editingResult
+                                              ? "Зберегти"
+                                              : "Додати"}
+                                    </Text>
+                                </Pressable>
+                            </View>
                         </View>
-                    </View>
-                </ScrollView>
-            </Modal>
-        </ScrollView>
+                    </ScrollView>
+                </Modal>
+            </ScrollView>
+        </SafeAreaView>
     );
 };
 

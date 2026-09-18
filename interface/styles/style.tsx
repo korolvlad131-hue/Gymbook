@@ -1,4 +1,5 @@
 import { StyleSheet } from "react-native";
+
 import {
     COLORS,
     FONT_SIZE,
@@ -6,8 +7,8 @@ import {
     SPACING,
 } from "./global-style";
 
-export const styles = StyleSheet.create({
 
+export const styles = StyleSheet.create({
     screen: {
         flex: 1,
         backgroundColor: COLORS.background,
@@ -22,9 +23,13 @@ export const styles = StyleSheet.create({
         paddingVertical: SPACING.md,
     },
 
+
     header: {
-        minHeight: 48,
+        minHeight: 64,
+
         paddingHorizontal: SPACING.md,
+        paddingVertical: SPACING.sm,
+
         backgroundColor: COLORS.primary,
 
         flexDirection: "row",
@@ -39,26 +44,40 @@ export const styles = StyleSheet.create({
     },
 
     headerIcon: {
-        width: 28,
-        height: 28,
+        width: 44,
+        height: 44,
+
         alignItems: "center",
         justifyContent: "center",
     },
 
+
     heroContainer: {
         width: "100%",
+
+        paddingHorizontal: SPACING.md,
+        paddingTop: SPACING.md,
+
         alignItems: "center",
-        marginBottom: SPACING.lg,
+
+        marginBottom: SPACING.md,
     },
 
     heroImage: {
         width: "100%",
         height: 210,
+
+        borderRadius: RADIUS.md,
+
         resizeMode: "cover",
+
+        marginBottom: SPACING.md,
     },
+
 
     primaryButton: {
         backgroundColor: COLORS.accent,
+
         paddingVertical: 11,
         paddingHorizontal: SPACING.md,
 
@@ -74,8 +93,10 @@ export const styles = StyleSheet.create({
         fontWeight: "600",
     },
 
+
     dangerButton: {
         backgroundColor: COLORS.danger,
+
         paddingVertical: 10,
         paddingHorizontal: SPACING.md,
 
@@ -91,6 +112,7 @@ export const styles = StyleSheet.create({
         fontWeight: "600",
     },
 
+
     trainerCard: {
         backgroundColor: COLORS.primary,
 
@@ -103,6 +125,7 @@ export const styles = StyleSheet.create({
 
     trainerImageContainer: {
         backgroundColor: COLORS.surface,
+
         width: "100%",
         height: 230,
 
@@ -115,11 +138,13 @@ export const styles = StyleSheet.create({
     trainerImage: {
         width: "100%",
         height: "100%",
+
         resizeMode: "contain",
     },
 
     trainerName: {
         color: COLORS.textLight,
+
         fontSize: FONT_SIZE.medium,
         fontWeight: "600",
 
@@ -128,12 +153,15 @@ export const styles = StyleSheet.create({
 
     trainerInfo: {
         color: COLORS.textLight,
+
         fontSize: FONT_SIZE.small,
+
         marginTop: 2,
     },
 
     trainerDescription: {
         color: COLORS.textLight,
+
         fontSize: FONT_SIZE.small,
         lineHeight: 16,
 
@@ -144,6 +172,7 @@ export const styles = StyleSheet.create({
     trainerButtonContainer: {
         alignItems: "flex-end",
     },
+
 
     pagination: {
         alignSelf: "center",
@@ -156,12 +185,18 @@ export const styles = StyleSheet.create({
 
         borderRadius: RADIUS.sm,
 
-        paddingHorizontal: SPACING.md,
-        paddingVertical: SPACING.sm,
-
-        gap: 16,
+        paddingHorizontal: SPACING.sm,
+        paddingVertical: SPACING.xs,
 
         marginBottom: SPACING.md,
+    },
+
+    paginationPressable: {
+        width: 36,
+        height: 36,
+
+        alignItems: "center",
+        justifyContent: "center",
     },
 
     paginationDot: {
@@ -185,12 +220,15 @@ export const styles = StyleSheet.create({
         backgroundColor: COLORS.primary,
     },
 
+
     footer: {
         minHeight: 42,
+
         backgroundColor: COLORS.footer,
 
         marginTop: "auto",
     },
+
 
     modalOverlay: {
         flex: 1,
@@ -210,6 +248,7 @@ export const styles = StyleSheet.create({
         backgroundColor: COLORS.dark,
 
         padding: SPACING.lg,
+
         borderRadius: RADIUS.md,
     },
 
@@ -223,12 +262,22 @@ export const styles = StyleSheet.create({
 
     modalTitle: {
         color: COLORS.textLight,
+
         fontSize: FONT_SIZE.large,
         fontWeight: "600",
     },
 
+    modalCloseButton: {
+        width: 36,
+        height: 36,
+
+        alignItems: "center",
+        justifyContent: "center",
+    },
+
     modalLabel: {
         color: COLORS.textLight,
+
         fontSize: FONT_SIZE.normal,
 
         marginBottom: SPACING.xs,
@@ -254,12 +303,14 @@ export const styles = StyleSheet.create({
         justifyContent: "space-between",
 
         gap: SPACING.md,
+
         marginTop: SPACING.lg,
     },
 
     modalButton: {
         flex: 1,
     },
+
 
     calendarContainer: {
         backgroundColor: COLORS.surface,
@@ -280,12 +331,14 @@ export const styles = StyleSheet.create({
 
     calendarTitle: {
         color: COLORS.text,
+
         fontSize: FONT_SIZE.medium,
         fontWeight: "600",
     },
 
     calendarWeek: {
         flexDirection: "row",
+
         backgroundColor: COLORS.primary,
     },
 
@@ -293,6 +346,7 @@ export const styles = StyleSheet.create({
         flex: 1,
 
         color: COLORS.textLight,
+
         textAlign: "center",
 
         paddingVertical: 6,
@@ -308,7 +362,7 @@ export const styles = StyleSheet.create({
     },
 
     calendarDay: {
-        width: "14.2857%",
+        width: "100%",
 
         textAlign: "center",
 
@@ -319,13 +373,16 @@ export const styles = StyleSheet.create({
 
     calendarDayActive: {
         color: COLORS.accent,
+
         fontWeight: "700",
     },
+
 
     eventsContainer: {
         backgroundColor: COLORS.primary,
 
         borderRadius: RADIUS.md,
+
         padding: SPACING.md,
     },
 
@@ -342,6 +399,7 @@ export const styles = StyleSheet.create({
         backgroundColor: COLORS.surface,
 
         borderRadius: RADIUS.md,
+
         padding: SPACING.sm,
 
         marginBottom: SPACING.sm,
@@ -349,16 +407,19 @@ export const styles = StyleSheet.create({
 
     eventTime: {
         color: COLORS.text,
+
         fontSize: FONT_SIZE.normal,
         fontWeight: "700",
     },
 
     eventText: {
         color: COLORS.text,
+
         fontSize: FONT_SIZE.small,
 
         marginTop: 2,
     },
+
 
     trackerList: {
         padding: SPACING.md,
@@ -400,11 +461,13 @@ export const styles = StyleSheet.create({
 
     trackerDate: {
         color: COLORS.textSecondary,
+
         fontSize: FONT_SIZE.small,
     },
 
     trackerActions: {
         flexDirection: "row",
+
         gap: SPACING.sm,
     },
 
@@ -421,6 +484,7 @@ export const styles = StyleSheet.create({
         margin: SPACING.md,
     },
 
+
     title: {
         color: COLORS.text,
 
@@ -432,11 +496,13 @@ export const styles = StyleSheet.create({
 
     text: {
         color: COLORS.text,
+
         fontSize: FONT_SIZE.normal,
     },
 
     secondaryText: {
         color: COLORS.textSecondary,
+
         fontSize: FONT_SIZE.small,
     },
 
@@ -460,6 +526,7 @@ export const styles = StyleSheet.create({
         color: COLORS.danger,
 
         fontSize: FONT_SIZE.small,
+
         marginTop: SPACING.xs,
     },
 });
