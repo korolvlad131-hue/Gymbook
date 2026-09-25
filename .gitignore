@@ -5,3 +5,13 @@ server/.agents/
 server/.claude/
 server/.cursor/
 server/.devin/
+
+interface/.agents/
+interface/.claude/
+interface/.cursor/
+interface/.devin/
+
+tests/coverage/
+
+AGENTS.md
+CLAUDE.md

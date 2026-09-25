@@ -32,6 +32,12 @@ import { styles } from "../styles/style";
 
 import CalendarIcon from "../images-backup/calendar.svg";
 
+import {
+    isValidDate,
+    isValidExercise,
+    isValidResultValue,
+} from "../utils/validation";
+
 
 type TrackerNavigationProp = NativeStackNavigationProp<
     RootStackParamList,
@@ -170,39 +176,8 @@ const Tracker = ({ navigation }: Props) => {
         resetForm();
     };
 
-
-    const isValidDate = (dateValue: string) => {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
-            return false;
-        }
-
-        const [year, month, day] = dateValue
-            .split("-")
-            .map(Number);
-
-        const createdDate = new Date(
-            year,
-            month - 1,
-            day
-        );
-
-        return (
-            createdDate.getFullYear() === year &&
-            createdDate.getMonth() === month - 1 &&
-            createdDate.getDate() === day
-        );
-    };
-
-
     const validateForm = () => {
-        const cleanExercise = exercise.trim();
-
-        if (
-            cleanExercise.length < 2 ||
-            !/^[A-Za-zА-Яа-яІіЇїЄєҐґ' -]+$/.test(
-                cleanExercise
-            )
-        ) {
+        if (!isValidExercise(exercise)) {
             Alert.alert(
                 "Помилка",
                 "Введіть коректну назву вправи."
@@ -211,15 +186,7 @@ const Tracker = ({ navigation }: Props) => {
             return false;
         }
 
-
-        const numericValue = Number(value);
-
-        if (
-            !value.trim() ||
-            !Number.isInteger(numericValue) ||
-            numericValue <= 0 ||
-            numericValue > 999999
-        ) {
+        if (!isValidResultValue(value)) {
             Alert.alert(
                 "Помилка",
                 "Результат повинен бути цілим числом більше 0."
@@ -227,7 +194,6 @@ const Tracker = ({ navigation }: Props) => {
 
             return false;
         }
-
 
         if (!UNITS.includes(unit)) {
             Alert.alert(
@@ -238,7 +204,6 @@ const Tracker = ({ navigation }: Props) => {
             return false;
         }
 
-
         if (!isValidDate(date)) {
             Alert.alert(
                 "Помилка",
@@ -248,10 +213,8 @@ const Tracker = ({ navigation }: Props) => {
             return false;
         }
 
-
         return true;
     };
-
 
     const formatDate = (dateValue: string) => {
         const cleanDate = dateValue.slice(0, 10);

@@ -31,6 +31,8 @@ import { styles } from "../styles/style";
 
 import TrackerIcon from "../images-backup/tracker.svg";
 
+import { createCalendarCells } from "../utils/calendar";
+
 
 type CalendarNavigationProp = NativeStackNavigationProp<
     RootStackParamList,
@@ -149,39 +151,10 @@ const Calendar = ({ navigation }: Props) => {
         setSelectedDay(1);
     };
 
-
-    const daysInMonth = new Date(
+    const calendarCells = createCalendarCells(
         currentYear,
-        currentMonth + 1,
-        0
-    ).getDate();
-
-
-    const firstDayOfMonth = new Date(
-        currentYear,
-        currentMonth,
-        1
-    ).getDay();
-
-
-    const mondayFirstOffset =
-        firstDayOfMonth === 0
-            ? 6
-            : firstDayOfMonth - 1;
-
-
-    const calendarCells: (number | null)[] = [];
-
-
-    for (let i = 0; i < mondayFirstOffset; i++) {
-        calendarCells.push(null);
-    }
-
-
-    for (let day = 1; day <= daysInMonth; day++) {
-        calendarCells.push(day);
-    }
-
+        currentMonth
+    );
 
     const userBookings = bookings.filter(
         (booking) => booking.userId === USER_ID
