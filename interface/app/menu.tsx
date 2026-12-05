@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+
+import { useFocusEffect } from "@react-navigation/native";
 
 import {
     View,
@@ -91,36 +93,44 @@ const Menu = ({ navigation }: Props) => {
 
     const [loading, setLoading] = useState(false);
 
+    const [dataLoading, setDataLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+
     const [currentTrainerIndex, setCurrentTrainerIndex] =
         useState(0);
 
     const currentTrainer = TRAINERS[currentTrainerIndex];
 
+    const loadData = useCallback(async () => {
+        setDataLoading(true);
+        setLoadError(null);
 
-    useEffect(() => {
-        const loadData = async () => {
-            try {
-                const [classesData, bookingsData] =
-                    await Promise.all([
-                        getClasses(),
-                        getBookings(),
-                    ]);
+        try {
+            const [classesData, bookingsData] =
+                await Promise.all([
+                    getClasses(),
+                    getBookings(),
+                ]);
 
-                setLessons(classesData);
-                setBookings(bookingsData);
-            } catch (error) {
-                const message =
-                    error instanceof Error
-                        ? error.message
-                        : "Не вдалося завантажити дані";
+            setLessons(classesData);
+            setBookings(bookingsData);
+        } catch (error) {
+            const message =
+                error instanceof Error
+                    ? error.message
+                    : "Не вдалося завантажити дані";
 
-                Alert.alert("Помилка", message);
-            }
-        };
-
-        loadData();
+            setLoadError(message);
+        } finally {
+            setDataLoading(false);
+        }
     }, []);
 
+    useFocusEffect(
+        useCallback(() => {
+            loadData();
+        }, [loadData])
+    );
 
     const userBookings = bookings.filter(
         (booking) => booking.userId === 1
@@ -148,6 +158,29 @@ const Menu = ({ navigation }: Props) => {
 
 
     const openBooking = () => {
+        if (dataLoading) {
+            return;
+        }
+
+        if (loadError) {
+            Alert.alert(
+                "Помилка",
+                loadError,
+                [
+                    {
+                        text: "Скасувати",
+                        style: "cancel",
+                    },
+                    {
+                        text: "Повторити спробу",
+                        onPress: loadData,
+                    },
+                ]
+            );
+
+            return;
+        }
+
         if (trainerLessons.length === 0) {
             Alert.alert(
                 "Немає занять",
@@ -219,7 +252,7 @@ const Menu = ({ navigation }: Props) => {
 
 
     const handleBooking = async () => {
-        if (!selectedLesson) {
+        if (!selectedLesson || loading) {
             return;
         }
 
@@ -238,10 +271,17 @@ const Menu = ({ navigation }: Props) => {
                 newBooking,
             ]);
 
-            const reminderScheduled =
-                await scheduleLessonReminder(
-                    lessonToBook
-                );
+            let reminderScheduled = false;
+
+            try {
+                reminderScheduled = await scheduleLessonReminder(lessonToBook);
+            } catch (error) {
+                console.warn(
+                    "Не вдалося запланувати нагадування:",
+                    error
+                )
+            }
+
 
             setModalVisible(false);
             setSelectedLesson(null);
@@ -361,11 +401,12 @@ const Menu = ({ navigation }: Props) => {
                                 <Pressable
                                     style={styles.primaryButton}
                                     onPress={openBooking}
+                                    disabled={dataLoading}
                                 >
                                     <Text
                                         style={styles.primaryButtonText}
                                     >
-                                        Забронювати
+                                        {dataLoading ? "Завантаження..." : "Забронювати"}
                                     </Text>
                                 </Pressable>
                             </View>

@@ -15,6 +15,8 @@ model Booking {
 
   userId   Int
   user     User @relation(fields: [userId], references: [id])
+
+  @@unique([lessonId, userId])
 }
 
 model Result {

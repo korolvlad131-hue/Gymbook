@@ -5,7 +5,6 @@ import {
     Text,
     Pressable,
     ScrollView,
-    Alert,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -80,6 +79,9 @@ const Calendar = ({ navigation }: Props) => {
     const [lessons, setLessons] = useState<Lesson[]>([]);
     const [bookings, setBookings] = useState<Booking[]>([]);
 
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+
     const [currentYear, setCurrentYear] =
         useState(today.getFullYear());
 
@@ -91,6 +93,9 @@ const Calendar = ({ navigation }: Props) => {
 
 
     const loadCalendarData = async () => {
+        setLoading(true);
+        setLoadError(null);
+
         try {
             const [classesData, bookingsData] =
                 await Promise.all([
@@ -106,7 +111,9 @@ const Calendar = ({ navigation }: Props) => {
                     ? error.message
                     : "Не вдалося завантажити календар";
 
-            Alert.alert("Помилка", message);
+            setLoadError(message);
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -362,14 +369,31 @@ const Calendar = ({ navigation }: Props) => {
                         </Text>
 
 
-                        {selectedLessons.length === 0 ? (
+                        {loading ? (
                             <View style={styles.eventCard}>
-                                <Text
-                                    style={styles.eventText}
-                                >
-                                    На цей день
-                                    заброньованих занять
-                                    немає.
+                                <Text style={styles.eventText}>
+                                    Завантаження занять...
+                                </Text>
+                            </View>
+                        ) : loadError ? (
+                            <View style={styles.eventCard}>
+                                <Text style={styles.eventText}>
+                                    {loadError}
+                                </Text>
+
+                                <Pressable  
+                                    style={styles.primaryButton}
+                                    onPress={loadCalendarData}>
+
+                                    <Text style={styles.primaryButtonText}>
+                                        Повторити спробу
+                                    </Text>
+                                </Pressable>
+                            </View>
+                        ) : selectedLessons.length === 0 ?(
+                            <View style={styles.eventCard}>
+                                <Text style={styles.eventText}>
+                                    На цей день заброньованих занять немає.
                                 </Text>
                             </View>
                         ) : (

@@ -76,8 +76,14 @@ const Tracker = ({ navigation }: Props) => {
 
     const [loading, setLoading] = useState(false);
 
+    const [dataLoading, setDataLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
-    const loadResults = async () => {
+
+    const loadResults = useCallback(async () => {
+        setDataLoading(true);
+        setLoadError(null);
+
         try {
             const resultsData = await getResults();
 
@@ -86,8 +92,7 @@ const Tracker = ({ navigation }: Props) => {
             );
 
             const sortedResults = [...userResults].sort(
-                (a, b) =>
-                    b.date.localeCompare(a.date)
+                (a, b) => b.date.localeCompare(a.date)
             );
 
             setResults(sortedResults);
@@ -97,17 +102,17 @@ const Tracker = ({ navigation }: Props) => {
                     ? error.message
                     : "Не вдалося завантажити результати";
 
-            Alert.alert("Помилка", message);
+            setLoadError(message);
+        } finally {
+            setDataLoading(false);
         }
-    };
-
+    }, []);
 
     useFocusEffect(
         useCallback(() => {
             loadResults();
-        }, [])
+        }, [loadResults])
     );
-
 
     const openMenu = () => {
         navigation.navigate("Menu");
@@ -231,7 +236,7 @@ const Tracker = ({ navigation }: Props) => {
 
 
     const saveResult = async () => {
-        if (!validateForm()) {
+        if (loading || !validateForm()) {
             return;
         }
 
@@ -375,17 +380,34 @@ const Tracker = ({ navigation }: Props) => {
                     </Text>
 
 
-                    {results.length === 0 ? (
+                    {dataLoading ? (
+                        <View style={styles.trackerCard}>
+                            <Text style={styles.text}>
+                                Завантаження результатів...
+                            </Text>
+                        </View>
+                    ) : loadError ? (
+                        <View style={styles.trackerCard}>
+                            <Text style={styles.text}>
+                                {loadError}
+                            </Text>
+
+                            <Pressable
+                                style={styles.primaryButton}
+                                onPress={loadResults}>
+                                    <Text style={styles.primaryButtonText}>
+                                        Повторити спробу
+                                    </Text>
+                            </Pressable>
+                        </View>
+                    ) : results.length === 0 ? (
                         <View style={styles.trackerCard}>
                             <Text style={styles.text}>
                                 Результатів поки немає.
                             </Text>
 
-                            <Text
-                                style={styles.secondaryText}
-                            >
-                                Додайте перший результат
-                                тренування.
+                            <Text style={styles.secondaryText}>
+                                Додайте перший результат тренування.
                             </Text>
                         </View>
                     ) : (
@@ -480,13 +502,19 @@ const Tracker = ({ navigation }: Props) => {
 
 
                 <Pressable
-                    style={styles.addResultButton}
+                    style={[
+                        styles.addResultButton,
+                        {
+                            opacity: dataLoading || loadError ? 0.5 : 1,
+                        },
+                    ]}
                     onPress={openAddModal}
+                    disabled={dataLoading || loadError !== null}
                 >
-                    <Text
-                        style={styles.primaryButtonText}
-                    >
-                        + Додати результат
+                    <Text style={styles.primaryButtonText}>
+                        {dataLoading
+                            ? "Завантаження..."
+                            : "+ Додати результат"}
                     </Text>
                 </Pressable>
 
