@@ -9,6 +9,18 @@ if (!ip) {
 }
 
 const API_URL = `http://${ip}:5000/api`;
+const AUTH_API_URL = process.env.EXPO_PUBLIC_AUTH_API_URL ?? "";
+
+
+export class ApiError extends Error {
+    constructor(
+        message: string,
+        public statusCode: number
+    ) {
+        super(message);
+        this.name = "ApiError";
+    }
+}
 
 const request = async <T>(
     endpoint: string,
@@ -25,11 +37,29 @@ const request = async <T>(
 
         headers.set("Content-Type", "application/json");
 
-        const response = await fetch(`${API_URL}${endpoint}`, {
+        const requiresHttps =
+            endpoint.startsWith("/auth/") ||
+            headers.has("Authorization");
+
+        const baseUrl = requiresHttps
+            ? AUTH_API_URL
+            : API_URL;
+
+        if (requiresHttps && !baseUrl.startsWith("https://")) {
+            throw new Error(
+                "Для автентифікації потрібне захищене HTTPS-з'єднання"
+            );
+        }
+
+        const response = await fetch(`${baseUrl}${endpoint}`, {
             ...options,
             headers,
             signal: controller.signal,
         });
+
+        if (response.status === 204) {
+            return undefined as T;
+        }
 
         const contentType = response.headers.get("content-type");
 
@@ -42,8 +72,9 @@ const request = async <T>(
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(
-                data?.message || `Помилка сервера: HTTP ${response.status}`
+            throw new ApiError(
+                data?.message || `Помилка сервера: HTTP ${response.status}`,
+                response.status
             ); 
         }
 
@@ -134,5 +165,46 @@ export const deleteResult = async (
 ): Promise<Result> => {
     return request<Result>(`/results/${id}`, {
         method: "DELETE",
+    });
+};
+
+export type User = {
+    id: number;
+    name: string;
+    email: string | null;
+}
+
+export type AuthResponse = {
+    token: string;
+    user: User;
+};
+
+export const signInWithGoogle = (idToken: string): Promise<AuthResponse> => {
+    return request<AuthResponse>("/auth/google", {
+        method: "POST",
+
+        body: JSON.stringify({idToken})
+    });
+};
+
+export const getCurrentUser = (
+    token: string
+): Promise<User> => {
+    return request<User>("/auth/me", {
+        method: "GET",
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    });
+};
+
+export const signOut = (
+    token: string
+): Promise<void> => {
+    return request<void>("/auth/session", {
+        method: "DELETE",
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
     });
 };

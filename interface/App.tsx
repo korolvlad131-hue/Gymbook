@@ -7,21 +7,25 @@ import Tracker from "./app/tracker";
 
 import type { RootStackParamList } from "./types";
 
+import { AuthProvider } from "./context/auth-context";
+
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function App() {
-  return (
-    <NavigationContainer>
-      <Stack.Navigator
-        initialRouteName="Menu"
-        screenOptions={{
-          headerShown: false,
-        }}
-      >
-        <Stack.Screen name="Menu" component={Menu} />
-        <Stack.Screen name="Calendar" component={Calendar}/>
-        <Stack.Screen name="Tracker" component={Tracker}/>
-      </Stack.Navigator>
-    </NavigationContainer>
-  )
+    return (
+        <AuthProvider>
+            <NavigationContainer>
+                <Stack.Navigator
+                    initialRouteName="Menu"
+                    screenOptions={{
+                        headerShown: false,
+                    }}
+                >
+                    <Stack.Screen name="Menu" component={Menu} />
+                    <Stack.Screen name="Calendar" component={Calendar} />
+                    <Stack.Screen name="Tracker" component={Tracker} />
+                </Stack.Navigator>
+          </NavigationContainer>
+      </AuthProvider>
+    );
 }

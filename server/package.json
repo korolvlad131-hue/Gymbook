@@ -27,7 +27,8 @@
     "@prisma/client": "^7.10.0",
     "@prisma/orm-postgres": "8.0.0-rc.11",
     "dotenv": "^17.4.2",
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "google-auth-library": "^11.4.0"
   },
   "devDependencies": {
     "@prisma/cli-engine": "0.4.0",

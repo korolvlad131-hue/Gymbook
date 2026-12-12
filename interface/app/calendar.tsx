@@ -32,6 +32,8 @@ import TrackerIcon from "../images-backup/tracker.svg";
 
 import { createCalendarCells } from "../utils/calendar";
 
+import AuthButton from "../components/authbutton";
+
 
 type CalendarNavigationProp = NativeStackNavigationProp<
     RootStackParamList,
@@ -232,16 +234,22 @@ const Calendar = ({ navigation }: Props) => {
                         </Text>
                     </Pressable>
 
-                    <Pressable
-                        style={styles.headerIcon}
-                        onPress={openTracker}
-                    >
-                        <TrackerIcon
-                            width={28}
-                            height={28}
-                            fill="#FFFFFF"
-                        />
-                    </Pressable>
+                    <View style={styles.headerActions}>
+                        <Pressable
+                            style={styles.headerIcon}
+                            onPress={openTracker}
+                        >
+                            <TrackerIcon
+                                width={28}
+                                height={28}
+                                color="#FFFFFF"
+                            />
+
+
+                        </Pressable>
+
+                        <AuthButton />
+                    </View>
                 </View>
 
 

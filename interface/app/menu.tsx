@@ -38,6 +38,8 @@ import {
     scheduleLessonReminder,
 } from "../services/notifications";
 
+import AuthButton from "../components/authbutton";
+
 type MenuNavigationProp = NativeStackNavigationProp<
     RootStackParamList,
     "Menu"
@@ -155,7 +157,6 @@ const Menu = ({ navigation }: Props) => {
     const openTracker = () => {
         navigation.navigate("Tracker");
     };
-
 
     const openBooking = () => {
         if (dataLoading) {
@@ -332,16 +333,20 @@ const Menu = ({ navigation }: Props) => {
                         Gymbook
                     </Text>
 
-                    <Pressable
-                        style={styles.headerIcon}
-                        onPress={openTracker}
-                    >
-                        <TrackerIcon
-                            width={28}
-                            height={28}
-                            fill= "#FFFFFF"
-                        />
-                    </Pressable>
+                    <View style={styles.headerActions}>
+                        <Pressable
+                            style={styles.headerIcon}
+                            onPress={openTracker}
+                        >
+                            <TrackerIcon
+                                width={28}
+                                height={28}
+                                color= "#FFFFFF"
+                            />
+                        </Pressable>
+
+                        <AuthButton />
+                    </View>
                 </View>
 
 

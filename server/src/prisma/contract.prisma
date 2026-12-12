@@ -3,8 +3,13 @@
 model User {
   id       Int       @id @default(autoincrement())
   name     String
+  googleId String?   @unique
+  email    String?
+  createdAt TimestamptzString @default(now())
+
   bookings Booking[]
   results  Result[]
+  sessions Session[]
 }
 
 model Booking {
@@ -37,4 +42,14 @@ model Lesson {
   date     TimestamptzString
   time     String
   bookings Booking[]
+}
+
+model Session {
+  id        Int @id @default(autoincrement())
+  tokenHash String @unique
+  createdAt TimestamptzString @default(now())
+  expiresAt TimestamptzString
+
+  userId    Int
+  user      User @relation(fields: [userId], references: [id])
 }

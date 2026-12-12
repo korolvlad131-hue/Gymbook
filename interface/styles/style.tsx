@@ -43,6 +43,12 @@ export const styles = StyleSheet.create({
         fontWeight: "600",
     },
 
+    headerActions: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 7,
+    },
+
     headerIcon: {
         width: 44,
         height: 44,

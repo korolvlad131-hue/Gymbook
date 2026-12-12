@@ -38,6 +38,8 @@ import {
     isValidResultValue,
 } from "../utils/validation";
 
+import AuthButton from "../components/authbutton";
+
 
 type TrackerNavigationProp = NativeStackNavigationProp<
     RootStackParamList,
@@ -347,6 +349,7 @@ const Tracker = ({ navigation }: Props) => {
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
             >
+
                 <View style={styles.header}>
                     <Pressable onPress={openMenu}>
                         <Text style={styles.headerTitle}>
@@ -354,16 +357,20 @@ const Tracker = ({ navigation }: Props) => {
                         </Text>
                     </Pressable>
 
-                    <Pressable
-                        style={styles.headerIcon}
-                        onPress={openCalendar}
-                    >
-                        <CalendarIcon
-                            width={28}
-                            height={28}
-                            fill="#FFFFFF"
-                        />
-                    </Pressable>
+                    <View style={styles.headerActions}>
+                        <Pressable
+                            style={styles.headerIcon}
+                            onPress={openCalendar}
+                        >
+                            <CalendarIcon
+                                width={28}
+                                height={28}
+                                color="#FFFFFF"
+                            />
+                        </Pressable>
+
+                        <AuthButton />
+                    </View>
                 </View>
 
 
