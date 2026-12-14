@@ -39,6 +39,7 @@ import {
 } from "../services/notifications";
 
 import AuthButton from "../components/authbutton";
+import { useWindowDimensions } from "react-native";
 
 type MenuNavigationProp = NativeStackNavigationProp<
     RootStackParamList,
@@ -100,6 +101,10 @@ const Menu = ({ navigation }: Props) => {
 
     const [currentTrainerIndex, setCurrentTrainerIndex] =
         useState(0);
+
+    const { width, height } = useWindowDimensions();
+
+    const isLandscape = width > height;
 
     const currentTrainer = TRAINERS[currentTrainerIndex];
 
@@ -322,13 +327,16 @@ const Menu = ({ navigation }: Props) => {
     };
 
     return (
-        <SafeAreaView style={styles.screen}>
+        <SafeAreaView style={styles.safeArea} edges={["top"]}>
             <ScrollView
                 style={styles.screen}
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
             >
-                <View style={styles.header}>
+                <SafeAreaView
+                    style={styles.header}
+                    edges={["left", "right"]}
+                >
                     <Text style={styles.headerTitle}>
                         Gymbook
                     </Text>
@@ -341,15 +349,18 @@ const Menu = ({ navigation }: Props) => {
                             <TrackerIcon
                                 width={28}
                                 height={28}
-                                color= "#FFFFFF"
+                                fill="#FFFFFF"
                             />
                         </Pressable>
 
                         <AuthButton />
                     </View>
-                </View>
+                </SafeAreaView>
 
-
+            <SafeAreaView
+                style={styles.screen}
+                    edges={["left", "right"]}
+                >
                 <View style={styles.heroContainer}>
                     <Image
                         source={require(
@@ -439,14 +450,16 @@ const Menu = ({ navigation }: Props) => {
                         ))}
                     </View>
                 </View>
+            </SafeAreaView>
 
-
-                <View style={styles.footer}>
-                    <Text style={styles.secondaryText}>
-                        Gymbook
-                    </Text>
-                </View>
-
+            <SafeAreaView
+                style={styles.footer}
+                edges={["left", "right", "bottom"]}
+            >
+                <Text style={styles.secondaryText}>
+                    Gymbook
+                </Text>
+            </SafeAreaView>
 
                 <Modal
                     visible={modalVisible}
@@ -454,78 +467,121 @@ const Menu = ({ navigation }: Props) => {
                     animationType="fade"
                     onRequestClose={closeBooking}
                 >
-                    <View style={styles.modalOverlay}>
-                        <View style={styles.bookingModal}>
-                            <View style={styles.modalHeader}>
-                                <Text style={styles.modalTitle}>
-                                    Бронювання
+                    <SafeAreaView
+                        style={styles.modalOverlay}
+                        edges={["top", "bottom", "left", "right"]}
+                    >
+                        <ScrollView
+                            style={
+                                isLandscape
+                                    ? styles.panelLandscape
+                                    : styles.panelPortrait
+                            }
+                        >
+                            <View style={styles.bookingModal}>
+                                <View style={styles.modalHeader}>
+                                    <Text style={styles.modalTitle}>
+                                        Бронювання
+                                    </Text>
+
+                                    <Pressable
+                                        style={styles.modalCloseButton}
+                                        onPress={closeBooking}
+                                        disabled={loading}
+                                    >
+                                        <CloseIcon
+                                            width={22}
+                                            height={22}
+                                        />
+                                    </Pressable>
+                                </View>
+
+
+                                <Text style={styles.modalLabel}>
+                                    Тренер
                                 </Text>
 
-                                <Pressable
-                                    style={styles.modalCloseButton}
-                                    onPress={closeBooking}
-                                    disabled={loading}
-                                >
-                                    <CloseIcon
-                                        width={22}
-                                        height={22}
-                                    />
-                                </Pressable>
-                            </View>
+                                <Text style={styles.modalInput}>
+                                    {selectedLesson?.trainer ?? "—"}
+                                </Text>
 
 
-                            <Text style={styles.modalLabel}>
-                                Тренер
-                            </Text>
+                                <Text style={styles.modalLabel}>
+                                    Заняття
+                                </Text>
 
-                            <Text style={styles.modalInput}>
-                                {selectedLesson?.trainer ?? "—"}
-                            </Text>
-
-
-                            <Text style={styles.modalLabel}>
-                                Заняття
-                            </Text>
-
-                            <Text style={styles.modalInput}>
-                                {selectedLesson?.lesson ?? "—"}
-                            </Text>
+                                <Text style={styles.modalInput}>
+                                    {selectedLesson?.lesson ?? "—"}
+                                </Text>
 
 
-                            <Text style={styles.modalLabel}>
-                                Дата
-                            </Text>
+                                <Text style={styles.modalLabel}>
+                                    Дата
+                                </Text>
 
-                            <Text style={styles.modalInput}>
-                                {selectedLesson
-                                    ? formatLessonDate(selectedLesson.date)
-                                    : "—"}
-                            </Text>
-
-
-                            <Text style={styles.modalLabel}>
-                                Час
-                            </Text>
-
-                            <Text style={styles.modalInput}>
-                                {selectedLesson?.time ?? "—"}
-                            </Text>
+                                <Text style={styles.modalInput}>
+                                    {selectedLesson
+                                        ? formatLessonDate(selectedLesson.date)
+                                        : "—"}
+                                </Text>
 
 
-                            {trainerLessons.length > 1 && (
+                                <Text style={styles.modalLabel}>
+                                    Час
+                                </Text>
+
+                                <Text style={styles.modalInput}>
+                                    {selectedLesson?.time ?? "—"}
+                                </Text>
+
+
+                                {trainerLessons.length > 1 && (
+                                    <View style={styles.modalButtons}>
+                                        <Pressable
+                                            style={[
+                                                styles.dangerButton,
+                                                styles.modalButton,
+                                            ]}
+                                            onPress={selectPreviousLesson}
+                                            disabled={loading}
+                                        >
+                                            <Text
+                                                style={styles.dangerButtonText}
+                                            >
+                                                ← Попереднє
+                                            </Text>
+                                        </Pressable>
+
+                                        <Pressable
+                                            style={[
+                                                styles.primaryButton,
+                                                styles.modalButton,
+                                            ]}
+                                            onPress={selectNextLesson}
+                                            disabled={loading}
+                                        >
+                                            <Text
+                                                style={styles.primaryButtonText}
+                                            >
+                                                Наступне →
+                                            </Text>
+                                        </Pressable>
+                                    </View>
+                                )}
+
                                 <View style={styles.modalButtons}>
                                     <Pressable
                                         style={[
                                             styles.dangerButton,
                                             styles.modalButton,
                                         ]}
-                                        onPress={selectPreviousLesson}
+                                        onPress={closeBooking}
                                         disabled={loading}
                                     >
                                         <Text
                                             style={styles.dangerButtonText}
                                         >
-                                            ← Попереднє
+                                            Скасувати
                                         </Text>
                                     </Pressable>
 
@@ -534,54 +590,21 @@ const Menu = ({ navigation }: Props) => {
                                             styles.primaryButton,
                                             styles.modalButton,
                                         ]}
-                                        onPress={selectNextLesson}
+                                        onPress={handleBooking}
                                         disabled={loading}
                                     >
                                         <Text
                                             style={styles.primaryButtonText}
                                         >
-                                            Наступне →
+                                            {loading
+                                                ? "Бронювання..."
+                                                : "Забронювати"}
                                         </Text>
                                     </Pressable>
                                 </View>
-                            )}
-
-
-                            <View style={styles.modalButtons}>
-                                <Pressable
-                                    style={[
-                                        styles.dangerButton,
-                                        styles.modalButton,
-                                    ]}
-                                    onPress={closeBooking}
-                                    disabled={loading}
-                                >
-                                    <Text
-                                        style={styles.dangerButtonText}
-                                    >
-                                        Скасувати
-                                    </Text>
-                                </Pressable>
-
-                                <Pressable
-                                    style={[
-                                        styles.primaryButton,
-                                        styles.modalButton,
-                                    ]}
-                                    onPress={handleBooking}
-                                    disabled={loading}
-                                >
-                                    <Text
-                                        style={styles.primaryButtonText}
-                                    >
-                                        {loading
-                                            ? "Бронювання..."
-                                            : "Забронювати"}
-                                    </Text>
-                                </Pressable>
                             </View>
-                        </View>
-                    </View>
+                        </ScrollView>
+                    </SafeAreaView>
                 </Modal>
             </ScrollView>
         </SafeAreaView>

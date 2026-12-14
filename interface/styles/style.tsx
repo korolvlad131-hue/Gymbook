@@ -14,6 +14,11 @@ export const styles = StyleSheet.create({
         backgroundColor: COLORS.background,
     },
 
+    safeArea: {
+        flex: 1,
+        backgroundColor: COLORS.primary,
+    },
+
     scrollContent: {
         flexGrow: 1,
     },
@@ -179,6 +184,19 @@ export const styles = StyleSheet.create({
         alignItems: "flex-end",
     },
 
+    panelPortrait: {
+        width: "100%",
+        maxWidth: 420,
+        flexGrow: 0,
+        maxHeight: "100%",
+    },
+
+    panelLandscape: {
+        width: "90%",
+        maxWidth: 400,
+        flexGrow: 0,
+        maxHeight: "90%",
+    },
 
     pagination: {
         alignSelf: "center",
@@ -248,14 +266,12 @@ export const styles = StyleSheet.create({
     },
 
     bookingModal: {
-        width: "100%",
-        maxWidth: 420,
 
         backgroundColor: COLORS.dark,
 
-        padding: SPACING.lg,
-
         borderRadius: RADIUS.md,
+
+        padding: SPACING.lg,
     },
 
     modalHeader: {
@@ -340,6 +356,21 @@ export const styles = StyleSheet.create({
 
         fontSize: FONT_SIZE.medium,
         fontWeight: "600",
+    },
+
+    calendarArrow: {
+        color: COLORS.text,
+
+        fontSize: FONT_SIZE.large,
+        fontWeight: "600",
+        transform: [{ translateY: -4 }],
+    },
+
+    calendarArrowButton: {
+        justifyContent: "center",
+        alignItems: "center",
+        width: 25,
+        height: 25,
     },
 
     calendarWeek: {

@@ -8,6 +8,7 @@ import {
     Modal,
     TextInput,
     Alert,
+    useWindowDimensions,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -81,6 +82,8 @@ const Tracker = ({ navigation }: Props) => {
     const [dataLoading, setDataLoading] = useState(true);
     const [loadError, setLoadError] = useState<string | null>(null);
 
+    const { width, height } = useWindowDimensions();
+    const isLandscape = width > height;
 
     const loadResults = useCallback(async () => {
         setDataLoading(true);
@@ -340,7 +343,7 @@ const Tracker = ({ navigation }: Props) => {
 
 
     return (
-        <SafeAreaView style={styles.screen}>
+        <SafeAreaView style={styles.safeArea} edges={["top"]}>
             <ScrollView
                 style={styles.screen}
                 contentContainerStyle={
@@ -350,7 +353,10 @@ const Tracker = ({ navigation }: Props) => {
                 showsVerticalScrollIndicator={false}
             >
 
-                <View style={styles.header}>
+                <SafeAreaView
+                    style={styles.header}
+                    edges={["left", "right"]}
+                >
                     <Pressable onPress={openMenu}>
                         <Text style={styles.headerTitle}>
                             Gymbook
@@ -365,16 +371,19 @@ const Tracker = ({ navigation }: Props) => {
                             <CalendarIcon
                                 width={28}
                                 height={28}
-                                color="#FFFFFF"
+                                fill="#FFFFFF"
                             />
                         </Pressable>
 
                         <AuthButton />
                     </View>
-                </View>
+                </SafeAreaView >
 
 
-                <View style={styles.trackerList}>
+                <SafeAreaView
+                    style={styles.trackerList}
+                    edges={["left", "right"]}
+                >
                     <Text
                         style={[
                             styles.title,
@@ -505,34 +514,37 @@ const Tracker = ({ navigation }: Props) => {
                             </View>
                         ))
                     )}
-                </View>
+                </SafeAreaView>
 
+                <SafeAreaView edges={["left", "right"]}>
 
-                <Pressable
-                    style={[
-                        styles.addResultButton,
-                        {
-                            opacity: dataLoading || loadError ? 0.5 : 1,
-                        },
-                    ]}
-                    onPress={openAddModal}
-                    disabled={dataLoading || loadError !== null}
-                >
-                    <Text style={styles.primaryButtonText}>
-                        {dataLoading
-                            ? "Завантаження..."
-                            : "+ Додати результат"}
-                    </Text>
-                </Pressable>
-
-
-                <View style={styles.footer}>
-                    <Text
-                        style={styles.secondaryText}
+                    <Pressable
+                        style={[
+                            styles.addResultButton,
+                            {
+                                opacity: dataLoading || loadError ? 0.5 : 1,
+                            },
+                        ]}
+                        onPress={openAddModal}
+                        disabled={dataLoading || loadError !== null}
                     >
+                        <Text style={styles.primaryButtonText}>
+                            {dataLoading
+                                ? "Завантаження..."
+                                : "+ Додати результат"}
+                        </Text>
+                    </Pressable>
+                </SafeAreaView>
+
+
+                <SafeAreaView
+                    style={styles.footer}
+                    edges={["left", "right", "bottom"]}
+                >
+                    <Text style={styles.secondaryText}>
                         Gymbook
                     </Text>
-                </View>
+                </SafeAreaView>
 
 
                 <Modal
@@ -541,38 +553,45 @@ const Tracker = ({ navigation }: Props) => {
                     animationType="fade"
                     onRequestClose={closeModal}
                 >
-                    <ScrollView
-                        contentContainerStyle={
-                            styles.modalOverlay
-                        }
-                        keyboardShouldPersistTaps="handled"
+                    <SafeAreaView
+                        style={styles.modalOverlay}
+                        edges={["top", "bottom", "left", "right"]}
                     >
-                        <View style={styles.bookingModal}>
-                            <View
-                                style={styles.modalHeader}
-                            >
-                                <Text
-                                    style={styles.modalTitle}
-                                >
-                                    {editingResult
-                                        ? "Редагування"
-                                        : "Новий результат"}
-                                </Text>
 
-                                <Pressable
-                                    onPress={closeModal}
-                                    disabled={loading}
+                        <ScrollView
+                            style={
+                                isLandscape
+                                    ? styles.panelLandscape
+                                    : styles.panelPortrait
+                                }
+                                keyboardShouldPersistTaps="handled"
+                            >
+
+                            <View style={styles.bookingModal}>
+                                <View
+                                    style={styles.modalHeader}
                                 >
                                     <Text
-                                        style={
-                                            styles.modalTitle
-                                        }
+                                        style={styles.modalTitle}
                                     >
-                                        ×
+                                        {editingResult
+                                            ? "Редагування"
+                                            : "Новий результат"}
                                     </Text>
-                                </Pressable>
-                            </View>
 
+                                    <Pressable
+                                        onPress={closeModal}
+                                        disabled={loading}
+                                    >
+                                        <Text
+                                            style={
+                                                styles.modalTitle
+                                            }
+                                        >
+                                            ×
+                                        </Text>
+                                    </Pressable>
+                                </View>
 
                             <Text style={styles.modalLabel}>
                                 Вправа
@@ -685,49 +704,50 @@ const Tracker = ({ navigation }: Props) => {
                             />
 
 
-                            <View
-                                style={styles.modalButtons}
-                            >
-                                <Pressable
-                                    style={[
-                                        styles.dangerButton,
-                                        styles.modalButton,
-                                    ]}
-                                    onPress={closeModal}
-                                    disabled={loading}
+                                <View
+                                    style={styles.modalButtons}
                                 >
-                                    <Text
-                                        style={
-                                            styles.dangerButtonText
-                                        }
+                                    <Pressable
+                                        style={[
+                                            styles.dangerButton,
+                                            styles.modalButton,
+                                        ]}
+                                        onPress={closeModal}
+                                        disabled={loading}
                                     >
-                                        Скасувати
-                                    </Text>
-                                </Pressable>
+                                        <Text
+                                            style={
+                                                styles.dangerButtonText
+                                            }
+                                        >
+                                            Скасувати
+                                        </Text>
+                                    </Pressable>
 
-                                <Pressable
-                                    style={[
-                                        styles.primaryButton,
-                                        styles.modalButton,
-                                    ]}
-                                    onPress={saveResult}
-                                    disabled={loading}
-                                >
-                                    <Text
-                                        style={
-                                            styles.primaryButtonText
-                                        }
+                                    <Pressable
+                                        style={[
+                                            styles.primaryButton,
+                                            styles.modalButton,
+                                        ]}
+                                        onPress={saveResult}
+                                        disabled={loading}
                                     >
-                                        {loading
-                                            ? "Збереження..."
-                                            : editingResult
-                                              ? "Зберегти"
-                                              : "Додати"}
-                                    </Text>
-                                </Pressable>
+                                        <Text
+                                            style={
+                                                styles.primaryButtonText
+                                            }
+                                        >
+                                            {loading
+                                                ? "Збереження..."
+                                                : editingResult
+                                                    ? "Зберегти"
+                                                    : "Додати"}
+                                        </Text>
+                                    </Pressable>
+                                </View>
                             </View>
-                        </View>
-                    </ScrollView>
+                        </ScrollView>
+                    </SafeAreaView>
                 </Modal>
             </ScrollView>
         </SafeAreaView>

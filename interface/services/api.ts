@@ -75,7 +75,7 @@ const request = async <T>(
             throw new ApiError(
                 data?.message || `Помилка сервера: HTTP ${response.status}`,
                 response.status
-            ); 
+            );
         }
 
         return data;
@@ -91,7 +91,7 @@ const request = async <T>(
                 "Не вдалося з'єднатися із сервером."
             );
         }
-        
+
         throw error;
     } finally {
         clearTimeout(timeout);

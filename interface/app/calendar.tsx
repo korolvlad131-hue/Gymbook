@@ -5,6 +5,8 @@ import {
     Text,
     Pressable,
     ScrollView,
+    Touchable,
+    TouchableOpacity,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -217,7 +219,7 @@ const Calendar = ({ navigation }: Props) => {
 
 
     return (
-        <SafeAreaView style={styles.screen}>
+        <SafeAreaView style={styles.safeArea} edges={["top"]}>
             <ScrollView
                 style={styles.screen}
                 contentContainerStyle={
@@ -225,7 +227,10 @@ const Calendar = ({ navigation }: Props) => {
                 }
                 showsVerticalScrollIndicator={false}
             >
-                <View style={styles.header}>
+                <SafeAreaView
+                    style={styles.header}
+                    edges={["left", "right"]}
+                >
                     <Pressable
                         onPress={openMenu}
                     >
@@ -242,7 +247,7 @@ const Calendar = ({ navigation }: Props) => {
                             <TrackerIcon
                                 width={28}
                                 height={28}
-                                color="#FFFFFF"
+                                fill="#FFFFFF"
                             />
 
 
@@ -250,10 +255,13 @@ const Calendar = ({ navigation }: Props) => {
 
                         <AuthButton />
                     </View>
-                </View>
+                </SafeAreaView>
 
 
-                <View style={styles.content}>
+                <SafeAreaView
+                    style={styles.content}
+                    edges={["left", "right"]}
+                >
                     <Text
                         style={[
                             styles.title,
@@ -268,15 +276,17 @@ const Calendar = ({ navigation }: Props) => {
 
                     <View style={styles.calendarContainer}>
                         <View style={styles.calendarHeader}>
-                            <Pressable
+                            <TouchableOpacity
+                                style={styles.calendarArrowButton}
                                 onPress={previousMonth}
+                                hitSlop={20}
                             >
                                 <Text
-                                    style={styles.calendarTitle}
+                                    style={styles.calendarArrow}
                                 >
                                     ←
                                 </Text>
-                            </Pressable>
+                            </TouchableOpacity>
 
                             <Text
                                 style={styles.calendarTitle}
@@ -285,15 +295,18 @@ const Calendar = ({ navigation }: Props) => {
                                 {currentYear}
                             </Text>
 
-                            <Pressable
+                            <TouchableOpacity
+                                style={styles.calendarArrowButton}
                                 onPress={nextMonth}
+                                hitSlop={20}
                             >
                                 <Text
-                                    style={styles.calendarTitle}
+                                    style={styles.calendarArrow}
+
                                 >
                                     →
                                 </Text>
-                            </Pressable>
+                            </TouchableOpacity>
                         </View>
 
 
@@ -389,7 +402,7 @@ const Calendar = ({ navigation }: Props) => {
                                     {loadError}
                                 </Text>
 
-                                <Pressable  
+                                <Pressable
                                     style={styles.primaryButton}
                                     onPress={loadCalendarData}>
 
@@ -442,16 +455,17 @@ const Calendar = ({ navigation }: Props) => {
                             )
                         )}
                     </View>
-                </View>
+                </SafeAreaView>
 
 
-                <View style={styles.footer}>
-                    <Text
-                        style={styles.secondaryText}
-                    >
+                <SafeAreaView
+                    style={styles.footer}
+                    edges={["left", "right", "bottom"]}
+                >
+                    <Text style={styles.secondaryText}>
                         Gymbook
                     </Text>
-                </View>
+                </SafeAreaView>
             </ScrollView>
         </SafeAreaView>
     );
