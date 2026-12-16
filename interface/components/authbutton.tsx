@@ -45,7 +45,7 @@ export default function AuthButton() {
                 "Вихід з акаунта виконано"
             );
 
-        } catch (error) {
+        } catch {
             Alert.alert(
                 "Помилка",
                 "Не вдалося повністю завершити вихід"

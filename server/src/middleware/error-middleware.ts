@@ -13,7 +13,7 @@ function errorMiddleware(
     err: Error | AppError,
     req: Request,
     res: Response,
-    next: NextFunction
+    _next: NextFunction
 ) {
     console.error(err);
 
