@@ -4,7 +4,6 @@ import {
     isSuccessResponse,
     isErrorWithCode,
     statusCodes,
-    isCancelledResponse
 } from "react-native-nitro-google-signin";
 
 GoogleOneTapSignIn.configure({

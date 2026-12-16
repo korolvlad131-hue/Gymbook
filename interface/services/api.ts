@@ -82,13 +82,15 @@ const request = async <T>(
     } catch (error) {
         if (controller.signal.aborted) {
             throw new Error(
-                "Сервер не відповідає. Спробуйте пізніше."
+                "Сервер не відповідає. Спробуйте пізніше.",
+                { cause: error }
             );
         }
 
         if (error instanceof TypeError) {
             throw new Error(
-                "Не вдалося з'єднатися із сервером."
+                "Не вдалося з'єднатися із сервером.",
+                { cause: error }
             );
         }
 

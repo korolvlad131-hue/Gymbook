@@ -1,0 +1,32 @@
+{
+  "name": "gym-app",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "npm --prefix tests test",
+    "lint": "eslint interface server tests"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/korolvlad131-hue/Gymbook.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/korolvlad131-hue/Gymbook/issues"
+  },
+  "homepage": "https://github.com/korolvlad131-hue/Gymbook#readme",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}

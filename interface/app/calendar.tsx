@@ -5,7 +5,6 @@ import {
     Text,
     Pressable,
     ScrollView,
-    Touchable,
     TouchableOpacity,
 } from "react-native";
 
