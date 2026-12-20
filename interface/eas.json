@@ -9,8 +9,16 @@
       "distribution": "internal"
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "developmentClient": false,
+      "android": {
+        "buildType": "apk"
     },
+    "env": {
+      "EXPO_PUBLIC_AUTH_API_URL": "https://gymbook-api-91f2.onrender.com/api"
+      }
+    },
+
     "production": {
       "autoIncrement": true
     }
