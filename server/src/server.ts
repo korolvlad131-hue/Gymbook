@@ -6,6 +6,13 @@ import middleware from "./middleware/error-middleware";
 
 const app = express();
 
+app.disable("x-powered-by");
+
+app.use("/api", (_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+});
+
 const PORT = Number(process.env.PORT ?? 5000);
 const HOST = process.env.HOST ?? "127.0.0.1";
 

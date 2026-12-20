@@ -15,7 +15,13 @@ module.exports = {
                 __dirname,
                 "node_modules/ts-jest"
             ),
-            {},
+            {
+                tsconfig: {
+                    target: "ES2022",
+                    lib: ["ES2022", "DOM"],
+                    esModuleInterop: true,
+                },
+            },
         ],
     },
 
@@ -25,10 +31,15 @@ module.exports = {
     ],
 
     collectCoverageFrom: [
-        "<rootDir>/server/src/services/gym-service.ts",
-        "<rootDir>/interface/utils/validation.ts",
-        "<rootDir>/interface/utils/calendar.ts",
+        "<rootDir>/server/src/services/**/*.ts",
+        "<rootDir>/server/src/controller/**/*.ts",
+        "<rootDir>/server/src/middleware/**/*.ts",
+        "<rootDir>/server/src/routes/**/*.ts",
+        "<rootDir>/interface/utils/**/*.ts",
+        "<rootDir>/interface/services/api.ts",
     ],
+
+    coverageReporters: ["text", "json-summary"],
 
     coverageDirectory: "<rootDir>/tests/coverage",
 };

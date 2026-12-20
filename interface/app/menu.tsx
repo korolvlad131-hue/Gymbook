@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useFocusEffect } from "@react-navigation/native";
 
@@ -33,12 +33,12 @@ import { styles } from "../styles/style";
 import TrackerIcon from "../images-backup/tracker.svg";
 import CloseIcon from "../images-backup/close.svg";
 
-
 import {
     scheduleLessonReminder,
 } from "../services/notifications";
 
 import AuthButton from "../components/authbutton";
+import { useAuth } from "../context/auth-context";
 import { useWindowDimensions } from "react-native";
 
 type MenuNavigationProp = NativeStackNavigationProp<
@@ -84,8 +84,35 @@ const TRAINERS = [
     },
 ];
 
+const Menu = (props: Props) => {
+    const { user, isAuthenticated, isLoading } = useAuth();
 
-const Menu = ({ navigation }: Props) => {
+    const sessionKey = isLoading
+        ? "loading"
+        : isAuthenticated && user
+            ? `user-${user.id}`
+            : "guest";
+
+    return <MenuScreen key={sessionKey} {...props} />;
+};
+
+const MenuScreen = ({ navigation }: Props) => {
+    const { token, isAuthenticated, isLoading } = useAuth();
+
+    const sessionToken = !isLoading && isAuthenticated
+        ? token
+        : null;
+
+    const active = useRef(true);
+
+    useEffect(() => {
+        active.current = true;
+
+        return () => {
+            active.current = false;
+        };
+    }, []);
+
     const [modalVisible, setModalVisible] = useState(false);
 
     const [lessons, setLessons] = useState<Lesson[]>([]);
@@ -109,29 +136,40 @@ const Menu = ({ navigation }: Props) => {
     const currentTrainer = TRAINERS[currentTrainerIndex];
 
     const loadData = useCallback(async () => {
+        if (!active.current) return;
+
         setDataLoading(true);
         setLoadError(null);
 
         try {
             const [classesData, bookingsData] =
-                await Promise.all([
-                    getClasses(),
-                    getBookings(),
-                ]);
+             await Promise.all([
+                getClasses(),
+                sessionToken
+                    ? getBookings(sessionToken)
+                    : Promise.resolve([]),
+             ]);
+            
+            if (!active.current) return;
 
             setLessons(classesData);
             setBookings(bookingsData);
+
         } catch (error) {
             const message =
                 error instanceof Error
                     ? error.message
                     : "Не вдалося завантажити дані";
-
-            setLoadError(message);
+            
+            if (active.current) {
+                setLoadError(message);
+            }
         } finally {
-            setDataLoading(false);
+            if (active.current) {
+                setDataLoading(false);
+            }
         }
-    }, []);
+    }, [sessionToken]);
 
     useFocusEffect(
         useCallback(() => {
@@ -139,9 +177,7 @@ const Menu = ({ navigation }: Props) => {
         }, [loadData])
     );
 
-    const userBookings = bookings.filter(
-        (booking) => booking.userId === 1
-    );
+    const userBookings = sessionToken ? bookings : [];
 
     const availableLessons = lessons.filter((lesson) => {
         return !userBookings.some(
@@ -164,6 +200,17 @@ const Menu = ({ navigation }: Props) => {
     };
 
     const openBooking = () => {
+        if (isLoading || !active.current) return;
+
+        if (!sessionToken) {
+            Alert.alert(
+                "Необхідна авторизація",
+                "Увійдіть у свій акаунт, щоб забронювати заняття."
+            );
+
+            return;
+        }
+
         if (dataLoading) {
             return;
         }
@@ -258,7 +305,7 @@ const Menu = ({ navigation }: Props) => {
 
 
     const handleBooking = async () => {
-        if (!selectedLesson || loading) {
+        if (!sessionToken || !active.current || !selectedLesson || loading) {
             return;
         }
 
@@ -269,8 +316,10 @@ const Menu = ({ navigation }: Props) => {
 
             const newBooking = await createBooking(
                 selectedLesson.id,
-                1
+                sessionToken
             );
+
+            if (!active.current) return;
 
             setBookings((currentBookings) => [
                 ...currentBookings,
@@ -288,6 +337,7 @@ const Menu = ({ navigation }: Props) => {
                 )
             }
 
+            if (!active.current) return;
 
             setModalVisible(false);
             setSelectedLesson(null);
@@ -309,9 +359,13 @@ const Menu = ({ navigation }: Props) => {
                     ? error.message
                     : "Не вдалося забронювати заняття";
 
-            Alert.alert("Помилка", message);
+            if (active.current) {
+                Alert.alert("Помилка", message);
+            }
         } finally {
-            setLoading(false);
+            if (active.current) {
+                setLoading(false);
+            }
         }
     };
 
@@ -417,12 +471,14 @@ const Menu = ({ navigation }: Props) => {
                                 <Pressable
                                     style={styles.primaryButton}
                                     onPress={openBooking}
-                                    disabled={dataLoading}
+                                    disabled={isLoading || (sessionToken !== null && dataLoading)}
                                 >
                                     <Text
                                         style={styles.primaryButtonText}
                                     >
-                                        {dataLoading ? "Завантаження..." : "Забронювати"}
+                                        {isLoading || (sessionToken !== null && dataLoading)
+                                            ? "Завантаження..." 
+                                            : "Забронювати"}
                                     </Text>
                                 </Pressable>
                             </View>
@@ -462,7 +518,7 @@ const Menu = ({ navigation }: Props) => {
             </SafeAreaView>
 
                 <Modal
-                    visible={modalVisible}
+                    visible={sessionToken !== null && modalVisible}
                     transparent={true}
                     animationType="fade"
                     onRequestClose={closeBooking}

@@ -15,7 +15,7 @@ async function getBookings(req: Request, res: Response) {
 }
 
 async function createBooking(req: Request, res: Response) {
-    const { lessonId } = req.body;
+    const { lessonId } = req.body ?? {};
 
     const booking = await service.createBooking(
         lessonId,
@@ -34,7 +34,7 @@ async function getResults(req: Request, res: Response) {
 }
 
 async function createResult(req: Request, res: Response){
-    const { exercise, value, unit, date } = req.body;
+    const { exercise, value, unit, date } = req.body ?? {};
 
     const tracker = await service.createResult(
         exercise,
@@ -49,7 +49,7 @@ async function createResult(req: Request, res: Response){
 
 async function updateResult(req: Request, res: Response ) {
     const id = Number(req.params.id);
-    const { exercise, value, unit, date } = req.body;
+    const { exercise, value, unit, date } = req.body ?? {};
 
     const tracker = await service.updateResult(
         id,

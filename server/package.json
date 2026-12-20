@@ -17,25 +17,24 @@
   "main": "src/server.ts",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "postinstall": "prisma skills sync || exit 0",
+    "skills:sync": "prisma skills sync",
     "contract:emit": "prisma contract emit",
     "seed": "tsx src/seed.ts",
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts"
   },
   "dependencies": {
-    "@prisma/client": "^7.10.0",
     "@prisma/orm-postgres": "8.0.0-rc.11",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
-    "google-auth-library": "^11.4.0"
+    "google-auth-library": "^11.4.0",
+    "tsx": "^4.23.13"
   },
   "devDependencies": {
     "@prisma/cli-engine": "0.4.0",
     "@types/express": "^5.0.6",
     "@types/node": "^26.5.1",
     "prisma": "8.0.0-rc.15",
-    "tsx": "^4.23.13",
     "typescript": "^7.0.2"
   }
 }

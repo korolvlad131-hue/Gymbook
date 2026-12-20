@@ -9,6 +9,10 @@ class GymService {
     }
 
     async createBooking(lessonId: number, userId: number) {
+        if (!Number.isInteger(lessonId) || lessonId <= 0) {
+            throw new AppError("Invalid lesson ID", 400);
+        }
+
         const lesson = await db.orm.public.Lesson
             .where({ id: lessonId })
             .first();
@@ -59,7 +63,7 @@ class GymService {
         date: string,
         userId: number
     ) {
-        if (!exercise.trim()) {
+        if (typeof exercise !== "string" || !exercise.trim()) {
             throw new AppError("Exercise is required", 400);
         }
 
@@ -67,11 +71,14 @@ class GymService {
             throw new AppError("Invalid result value", 400);
         }
 
-        if (!unit.trim()) {
+        if (typeof unit !== "string" || !unit.trim()) {
             throw new AppError("Unit is required", 400);
         }
 
-        if (Number.isNaN(Date.parse(date))) {
+        if (
+            typeof date !== "string" ||
+            Number.isNaN(Date.parse(date))
+        ) {
             throw new AppError("Invalid date", 400);
         }
 
@@ -114,7 +121,7 @@ class GymService {
             throw new AppError("Invalid result ID", 400);
         }
 
-        if (!exercise.trim()) {
+        if (typeof exercise !== "string" || !exercise.trim()) {
             throw new AppError("Exercise is required", 400);
         }
 
@@ -122,11 +129,14 @@ class GymService {
             throw new AppError("Invalid result value", 400);
         }
 
-        if (!unit.trim()) {
+        if (typeof unit !== "string" || !unit.trim()) {
             throw new AppError("Unit is required", 400);
         }
 
-        if (Number.isNaN(Date.parse(date))) {
+        if (
+            typeof date !== "string" ||
+            Number.isNaN(Date.parse(date))
+        ) {
             throw new AppError("Invalid date", 400);
         }
 

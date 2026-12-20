@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
     View,
@@ -35,6 +35,7 @@ import { createCalendarCells } from "../utils/calendar";
 
 import AuthButton from "../components/authbutton";
 
+import { useAuth } from "../context/auth-context";
 
 type CalendarNavigationProp = NativeStackNavigationProp<
     RootStackParamList,
@@ -44,10 +45,6 @@ type CalendarNavigationProp = NativeStackNavigationProp<
 type Props = {
     navigation: CalendarNavigationProp;
 };
-
-
-const USER_ID = 1;
-
 
 const MONTHS = [
     "Січень",
@@ -76,7 +73,35 @@ const WEEK_DAYS = [
 ];
 
 
-const Calendar = ({ navigation }: Props) => {
+const Calendar = (props: Props) => {
+    const { user, isAuthenticated, isLoading } = useAuth();
+
+    const sessionKey = isLoading
+        ? "loading"
+        : isAuthenticated && user
+            ? `user-${user.id}`
+            : "guest";
+
+    return <CalendarScreen key={sessionKey} {...props} />;
+};
+
+const CalendarScreen = ({ navigation }: Props) => {
+    const { token, isAuthenticated, isLoading } = useAuth();
+
+    const sessionToken = !isLoading && isAuthenticated
+        ? token
+        : null;
+
+    const active = useRef(true);
+
+    useEffect(() => {
+        active.current = true;
+
+        return () => {
+            active.current = false;
+        };
+    }, []);
+
     const today = new Date();
 
     const [lessons, setLessons] = useState<Lesson[]>([]);
@@ -94,8 +119,17 @@ const Calendar = ({ navigation }: Props) => {
     const [selectedDay, setSelectedDay] =
         useState(today.getDate());
 
+    const loadCalendarData = useCallback(async () => {
+        if (!active.current) return;
 
-    const loadCalendarData = async () => {
+        if (!sessionToken) {
+            setLessons([]);
+            setBookings([]);
+            setLoading(false);
+            setLoadError(null);
+            return;
+        }
+
         setLoading(true);
         setLoadError(null);
 
@@ -103,28 +137,36 @@ const Calendar = ({ navigation }: Props) => {
             const [classesData, bookingsData] =
                 await Promise.all([
                     getClasses(),
-                    getBookings(),
+                    getBookings(sessionToken),
                 ]);
+
+            if (!active.current) return;
 
             setLessons(classesData);
             setBookings(bookingsData);
+
         } catch (error) {
             const message =
                 error instanceof Error
                     ? error.message
                     : "Не вдалося завантажити календар";
 
-            setLoadError(message);
+            if (active.current) {
+                setBookings([]);
+                setLoadError(message);
+            }
         } finally {
-            setLoading(false);
+            if (active.current) {
+                setLoading(false);
+            }
         }
-    };
+    }, [sessionToken]);
 
 
     useFocusEffect(
         useCallback(() => {
             loadCalendarData();
-        }, [])
+        }, [loadCalendarData])
     );
 
 
@@ -166,9 +208,7 @@ const Calendar = ({ navigation }: Props) => {
         currentMonth
     );
 
-    const userBookings = bookings.filter(
-        (booking) => booking.userId === USER_ID
-    );
+    const userBookings = sessionToken ? bookings : [];
 
 
     const bookedLessons = userBookings
@@ -388,8 +428,19 @@ const Calendar = ({ navigation }: Props) => {
                             {currentYear}
                         </Text>
 
-
-                        {loading ? (
+                        {isLoading ? (
+                            <View style={styles.eventCard}>
+                                <Text style={styles.eventText}>
+                                    Перевірка сесії...
+                                </Text>
+                            </View>
+                        ) : !sessionToken ? (
+                            <View style={styles.eventCard}>
+                                <Text style={styles.eventText}>
+                                    Увійдіть у свій акаунт, щоб переглянути заброньовані заняття.
+                                </Text>
+                            </View>
+                        ) : loading ? (
                             <View style={styles.eventCard}>
                                 <Text style={styles.eventText}>
                                     Завантаження занять...
@@ -403,14 +454,14 @@ const Calendar = ({ navigation }: Props) => {
 
                                 <Pressable
                                     style={styles.primaryButton}
-                                    onPress={loadCalendarData}>
-
+                                    onPress={loadCalendarData}
+                                >
                                     <Text style={styles.primaryButtonText}>
                                         Повторити спробу
                                     </Text>
                                 </Pressable>
                             </View>
-                        ) : selectedLessons.length === 0 ?(
+                        ) : selectedLessons.length === 0 ? (
                             <View style={styles.eventCard}>
                                 <Text style={styles.eventText}>
                                     На цей день заброньованих занять немає.

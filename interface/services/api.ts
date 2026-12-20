@@ -1,16 +1,8 @@
 import type { Lesson, Booking, Result } from "../types";
-import Constants from "expo-constants";
 
-const host = Constants.expoConfig?.hostUri;
-const ip = host?.split(":")[0];
-
-if (!ip) {
-    throw new Error("Не вдалося визначити IP сервера");
-}
-
-const API_URL = `http://${ip}:5000/api`;
-const AUTH_API_URL = process.env.EXPO_PUBLIC_AUTH_API_URL ?? "";
-
+const API_URL = (
+    process.env.EXPO_PUBLIC_AUTH_API_URL ?? ""
+).replace(/\/+$/, "");
 
 export class ApiError extends Error {
     constructor(
@@ -30,28 +22,29 @@ const request = async <T>(
 
     const timeout = setTimeout(() => {
         controller.abort();
-    }, 5000);
+    }, 90000);
 
     try {
         const headers = new Headers(options?.headers);
 
         headers.set("Content-Type", "application/json");
 
-        const requiresHttps =
-            endpoint.startsWith("/auth/") ||
-            headers.has("Authorization");
+        const isPersonalEndpoint = 
+            endpoint === "/bookings" ||
+            endpoint === "/results" ||
+            endpoint.startsWith("/results/");
 
-        const baseUrl = requiresHttps
-            ? AUTH_API_URL
-            : API_URL;
+        if (isPersonalEndpoint && !headers.has("Authorization")) {
+            throw new ApiError("Необхідна авторизація", 401);
+        }
 
-        if (requiresHttps && !baseUrl.startsWith("https://")) {
+        if (!API_URL.startsWith("https://")) {
             throw new Error(
-                "Для автентифікації потрібне захищене HTTPS-з'єднання"
+                "Не налаштовано захищену HTTPS-адресу API"
             );
         }
 
-        const response = await fetch(`${baseUrl}${endpoint}`, {
+        const response = await fetch(`${API_URL}${endpoint}`, {
             ...options,
             headers,
             signal: controller.signal,
@@ -104,25 +97,35 @@ export const getClasses = async (): Promise<Lesson[]> => {
     return request<Lesson[]>("/classes");
 };
 
-export const getBookings = async (): Promise<Booking[]> => {
-    return request<Booking[]>("/bookings");
+export const getBookings = async (token: string): Promise<Booking[]> => {
+    return request<Booking[]>("/bookings", {
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    });
 };
 
 export const createBooking = async (
     lessonId: number,
-    userId: number
+    token: string
 ): Promise<Booking> => {
     return request<Booking>("/bookings", {
         method: "POST",
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
             lessonId,
-            userId,
         }),
     });
 };
 
-export const getResults = async (): Promise<Result[]> => {
-    return request<Result[]>("/results");
+export const getResults = async (token: string): Promise<Result[]> => {
+    return request<Result[]>("/results", {
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    });
 };
 
 export const createResult = async (
@@ -130,16 +133,18 @@ export const createResult = async (
     value: number,
     unit: string,
     date: string,
-    userId: number
+    token: string
 ): Promise<Result> => {
     return request<Result>("/results", {
         method: "POST",
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
             exercise,
             value,
             unit,
             date,
-            userId,
         }),
     });
 };
@@ -149,10 +154,14 @@ export const updateResult = async (
     exercise: string,
     value: number,
     unit: string,
-    date: string
+    date: string,
+    token: string
 ): Promise<Result> => {
     return request<Result>(`/results/${id}`, {
         method: "PATCH",
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
             exercise,
             value,
@@ -163,10 +172,14 @@ export const updateResult = async (
 };
 
 export const deleteResult = async (
-    id: number
+    id: number,
+    token: string
 ): Promise<Result> => {
     return request<Result>(`/results/${id}`, {
         method: "DELETE",
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
     });
 };
 

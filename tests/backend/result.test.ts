@@ -14,13 +14,12 @@ jest.mock("../../server/src/prisma/db", () => ({
                 },
 
                 Booking: {
-                    all: jest.fn(),
+                    where: jest.fn(),
                 },
 
                 Result: {
                     where: jest.fn(),
                     create: jest.fn(),
-                    all: jest.fn(),
                 },
             },
         },
@@ -116,10 +115,20 @@ describe("Result", () => {
             "Bench press",
             90,
             "kg",
-            "2026-09-24"
+            "2026-09-24",
+            1
         );
 
         expect(result).toEqual(updatedResult);
+
+        expect(db.orm.public.Result.where)
+            .toHaveBeenNthCalledWith(1, { id: 1, userId: 1 });
+
+        expect(db.orm.public.Result.where)
+            .toHaveBeenNthCalledWith(2, { id: 1, userId: 1 });
+
+        expect(mockUpdate).toHaveBeenCalledTimes(1);
+
     });
 
     test("throws an error if update result ID is invalid", async () => {
@@ -129,7 +138,8 @@ describe("Result", () => {
                 "Bench press",
                 90,
                 "kg",
-                "2026-09-24"
+                "2026-09-24",
+                1
             )
         ).rejects.toThrow("Invalid result ID");
     });
@@ -141,7 +151,8 @@ describe("Result", () => {
                 "",
                 90,
                 "kg",
-                "2026-09-24"
+                "2026-09-24",
+                1
             )
         ).rejects.toThrow("Exercise is required");
     });
@@ -153,7 +164,8 @@ describe("Result", () => {
                 "Bench press",
                 -10,
                 "kg",
-                "2026-09-24"
+                "2026-09-24",
+                1
             )
         ).rejects.toThrow("Invalid result value");
     });
@@ -165,7 +177,8 @@ describe("Result", () => {
                 "Bench press",
                 90,
                 "",
-                "2026-09-24"
+                "2026-09-24",
+                1
             )
         ).rejects.toThrow("Unit is required");
     });
@@ -177,7 +190,8 @@ describe("Result", () => {
                 "Bench press",
                 90,
                 "kg",
-                "invalid-date"
+                "invalid-date",
+                1
             )
         ).rejects.toThrow("Invalid date");
     });
@@ -193,9 +207,39 @@ describe("Result", () => {
                 "Bench press",
                 90,
                 "kg",
-                "2026-09-24"
+                "2026-09-24",
+                1
             )
         ).rejects.toThrow("Result not found");
+    });
+
+    test("prevents updating another user's result", async () => {
+        const mockUpdate = jest.fn();
+
+        (db.orm.public.Result.where as jest.Mock)
+            .mockReturnValue({
+                first: jest.fn().mockResolvedValue(null),
+                update: mockUpdate,
+            });
+
+        await expect(
+            gymService.updateResult(
+                1,
+                "Bench press",
+                90,
+                "kg",
+                "2026-09-24",
+                2
+            )
+        ).rejects.toMatchObject({
+            message: "Result not found",
+            statusCode: 404,
+        });
+
+        expect(db.orm.public.Result.where)
+            .toHaveBeenCalledWith({ id: 1, userId: 2 });
+
+        expect(mockUpdate).not.toHaveBeenCalled();
     });
 
     test("deletes a result successfully", async () => {
@@ -212,9 +256,17 @@ describe("Result", () => {
                 delete: mockDelete,
             });
         
-        const result = await gymService.deleteResult(1);
+        const result = await gymService.deleteResult(1, 1);
 
         expect(result).toEqual(deletedResult);
+
+        expect(db.orm.public.Result.where)
+            .toHaveBeenNthCalledWith(1, { id: 1, userId: 1 });
+
+        expect(db.orm.public.Result.where)
+            .toHaveBeenNthCalledWith(2, { id: 1, userId: 1 });
+
+        expect(mockDelete).toHaveBeenCalledTimes(1);
     });
 
     test("throws an error if result is not found", async () => {
@@ -223,13 +275,35 @@ describe("Result", () => {
         });
 
         await expect(
-            gymService.deleteResult(1)
+            gymService.deleteResult(1, 1)
         ).rejects.toThrow("Result not found");
+    });
+
+    test("prevents deleting another user's result", async () => {
+        const mockDelete = jest.fn();
+
+        (db.orm.public.Result.where as jest.Mock)
+            .mockReturnValue({
+                first: jest.fn().mockResolvedValue(null),
+                delete: mockDelete,
+            });
+
+        await expect(
+            gymService.deleteResult(1, 2)
+        ).rejects.toMatchObject({
+            message: "Result not found",
+            statusCode: 404,
+        });
+
+        expect(db.orm.public.Result.where)
+            .toHaveBeenCalledWith({ id: 1, userId: 2 });
+
+        expect(mockDelete).not.toHaveBeenCalled();
     });
 
     test("throws an error if delete result ID is invalid", async () => {
         await expect(
-            gymService.deleteResult(0)
+            gymService.deleteResult(0, 1)
         ).rejects.toThrow("Invalid result ID");
     });
 
@@ -289,12 +363,21 @@ describe("Result", () => {
             { id: 2, lessonId: 2, userId: 1 },
         ];
 
-        (db.orm.public.Booking.all as jest.Mock)
-            .mockResolvedValue(bookings);
+        const mockAll = jest.fn().mockResolvedValue(bookings);
 
-        const result = await gymService.getBookings();
+        (db.orm.public.Booking.where as jest.Mock)
+            .mockReturnValue({
+                all: mockAll,
+            });
+
+        const result = await gymService.getBookings(1);
 
         expect(result).toEqual(bookings);
+
+        expect(db.orm.public.Booking.where)
+            .toHaveBeenCalledWith({ userId: 1 });
+
+        expect(mockAll).toHaveBeenCalledTimes(1);
     });
 
     test("gets results successfully", async () => {
@@ -313,12 +396,21 @@ describe("Result", () => {
             },
         ];
 
-        (db.orm.public.Result.all as jest.Mock)
-            .mockResolvedValue(results);
+        const mockAll = jest.fn().mockResolvedValue(results);
 
-        const result = await gymService.getResults();
+        (db.orm.public.Result.where as jest.Mock)
+            .mockReturnValue({
+                all: mockAll,
+            });
+
+        const result = await gymService.getResults(1);
 
         expect(result).toEqual(results);
+
+        expect(db.orm.public.Result.where)
+            .toHaveBeenCalledWith({ userId: 1 });
+
+        expect(mockAll).toHaveBeenCalledTimes(1);
     });
 });
 

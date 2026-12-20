@@ -73,6 +73,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         } catch (error) {
 
+            console.warn(
+                "Session restore error:",
+                error instanceof Error ? error.message : "Unknown error"
+            );
+
             setToken(null);
             setUser(null);
 

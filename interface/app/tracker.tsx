@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
     View,
@@ -41,6 +41,8 @@ import {
 
 import AuthButton from "../components/authbutton";
 
+import { useAuth } from "../context/auth-context";
+
 
 type TrackerNavigationProp = NativeStackNavigationProp<
     RootStackParamList,
@@ -50,9 +52,6 @@ type TrackerNavigationProp = NativeStackNavigationProp<
 type Props = {
     navigation: TrackerNavigationProp;
 };
-
-
-const USER_ID = 1;
 
 const UNITS = [
     "кг",
@@ -64,7 +63,36 @@ const UNITS = [
 ];
 
 
-const Tracker = ({ navigation }: Props) => {
+const Tracker = (props: Props) => {
+    const { user, isAuthenticated, isLoading } = useAuth();
+
+    const sessionKey = isLoading
+        ? "loading"
+        : isAuthenticated && user
+            ? `user-${user.id}`
+            : "guest";
+
+    return <TrackerScreen key={sessionKey} {...props} />;
+};
+
+const TrackerScreen = ({ navigation }: Props) => {
+    const { token, isAuthenticated, isLoading } = useAuth();
+
+    const sessionToken = !isLoading && isAuthenticated
+        ? token
+        : null;
+
+    const active = useRef(true);
+
+    useEffect(() => {
+        active.current = true;
+
+        return () => {
+            active.current = false;
+        };
+    }, []);
+
+
     const [results, setResults] = useState<Result[]>([]);
 
     const [modalVisible, setModalVisible] = useState(false);
@@ -86,32 +114,46 @@ const Tracker = ({ navigation }: Props) => {
     const isLandscape = width > height;
 
     const loadResults = useCallback(async () => {
+        if (!active.current) return;
+
+        if (!sessionToken) {
+            setResults([]);
+            setDataLoading(false);
+            setLoadError(null);
+            return;
+        }
+
         setDataLoading(true);
         setLoadError(null);
 
         try {
-            const resultsData = await getResults();
+            const resultsData = await getResults(sessionToken);
 
-            const userResults = resultsData.filter(
-                (result) => result.userId === USER_ID
-            );
+            if (!active.current) return;
 
-            const sortedResults = [...userResults].sort(
+            const sortedResults = [...resultsData].sort(
                 (a, b) => b.date.localeCompare(a.date)
             );
 
             setResults(sortedResults);
+
         } catch (error) {
             const message =
                 error instanceof Error
                     ? error.message
                     : "Не вдалося завантажити результати";
 
-            setLoadError(message);
+            if (active.current) {
+                setResults([]);
+                setLoadError(message);
+            }
         } finally {
-            setDataLoading(false);
+            if (active.current) {
+                setDataLoading(false);
+            }
         }
-    }, []);
+    }, [sessionToken]);
+
 
     useFocusEffect(
         useCallback(() => {
@@ -156,15 +198,24 @@ const Tracker = ({ navigation }: Props) => {
 
 
     const openAddModal = () => {
+        if (isLoading || !active.current) return;
+
+        if (!sessionToken) {
+            Alert.alert(
+                "Необхідна авторизація",
+                "Увійдіть у свій акаунт, щоб додати результат."
+            );
+
+            return;
+        }
+
         resetForm();
-
         setDate(getTodayDate());
-
         setModalVisible(true);
     };
 
-
     const openEditModal = (result: Result) => {
+        if (!sessionToken || !active.current) return;
         setEditingResult(result);
 
         setExercise(result.exercise);
@@ -182,7 +233,6 @@ const Tracker = ({ navigation }: Props) => {
         }
 
         setModalVisible(false);
-
         resetForm();
     };
 
@@ -239,16 +289,14 @@ const Tracker = ({ navigation }: Props) => {
         return `${day}.${month}.${year}`;
     };
 
-
-    const saveResult = async () => {
-        if (loading || !validateForm()) {
+        const saveResult = async () => {
+        if (!sessionToken || !active.current || loading || !validateForm()) {
             return;
         }
 
         const numericValue = Number(value);
 
-        const isoDate =
-            `${date}T12:00:00.000Z`;
+        const isoDate = `${date}T12:00:00.000Z`;
 
         try {
             setLoading(true);
@@ -259,21 +307,27 @@ const Tracker = ({ navigation }: Props) => {
                     exercise.trim(),
                     numericValue,
                     unit,
-                    isoDate
+                    isoDate,
+                    sessionToken
                 );
+
+                if (!active.current) return;
 
                 Alert.alert(
                     "Успішно",
                     "Результат оновлено."
                 );
+
             } else {
                 await createResult(
                     exercise.trim(),
                     numericValue,
                     unit,
                     isoDate,
-                    USER_ID
+                    sessionToken
                 );
+
+                if (!active.current) return;
 
                 Alert.alert(
                     "Успішно",
@@ -282,65 +336,71 @@ const Tracker = ({ navigation }: Props) => {
             }
 
             setModalVisible(false);
-
             resetForm();
 
             await loadResults();
+
         } catch (error) {
             const message =
                 error instanceof Error
                     ? error.message
                     : "Не вдалося зберегти результат";
 
-            Alert.alert("Помилка", message);
+            if (active.current) {
+                Alert.alert("Помилка", message);
+            }
         } finally {
-            setLoading(false);
+            if (active.current) {
+                setLoading(false);
+            }
         }
     };
 
-
     const handleDelete = (result: Result) => {
-        Alert.alert(
-            "Видалити результат?",
-            `${result.exercise}: ${result.value} ${result.unit}`,
-            [
-                {
-                    text: "Скасувати",
-                    style: "cancel",
+    if (!sessionToken || !active.current) return;
+
+    Alert.alert(
+        "Видалити результат?",
+        `${result.exercise}: ${result.value} ${result.unit}`,
+        [
+            {
+                text: "Скасувати",
+                style: "cancel",
+            },
+            {
+                text: "Видалити",
+                style: "destructive",
+
+                onPress: async () => {
+                    if (!active.current) return;
+
+                    try {
+                        await deleteResult(result.id, sessionToken);
+
+                        if (!active.current) return;
+
+                        setResults(
+                            (currentResults) =>
+                                currentResults.filter(
+                                    (item) => item.id !== result.id
+                                )
+                        );
+
+                    } catch (error) {
+                        if (!active.current) return;
+
+                        const message =
+                            error instanceof Error
+                                ? error.message
+                                : "Не вдалося видалити результат";
+
+                        Alert.alert("Помилка", message);
+                    }
                 },
-                {
-                    text: "Видалити",
-                    style: "destructive",
-
-                    onPress: async () => {
-                        try {
-                            await deleteResult(result.id);
-
-                            setResults(
-                                (currentResults) =>
-                                    currentResults.filter(
-                                        (item) =>
-                                            item.id !==
-                                            result.id
-                                    )
-                            );
-                        } catch (error) {
-                            const message =
-                                error instanceof Error
-                                    ? error.message
-                                    : "Не вдалося видалити результат";
-
-                            Alert.alert(
-                                "Помилка",
-                                message
-                            );
-                        }
-                    },
-                },
-            ]
-        );
-    };
-
+            },
+        ]
+    );
+};
 
     return (
         <SafeAreaView style={styles.safeArea} edges={["top"]}>
@@ -396,27 +456,40 @@ const Tracker = ({ navigation }: Props) => {
                     </Text>
 
 
-                    {dataLoading ? (
-                        <View style={styles.trackerCard}>
-                            <Text style={styles.text}>
-                                Завантаження результатів...
-                            </Text>
-                        </View>
-                    ) : loadError ? (
-                        <View style={styles.trackerCard}>
-                            <Text style={styles.text}>
-                                {loadError}
-                            </Text>
+                        {isLoading ? (
+                            <View style={styles.trackerCard}>
+                                <Text style={styles.text}>
+                                    Перевірка сесії...
+                                </Text>
+                            </View>
+                        ) : !sessionToken ? (
+                            <View style={styles.trackerCard}>
+                                <Text style={styles.text}>
+                                    Увійдіть у свій акаунт, щоб переглянути особисті результати.
+                                </Text>
+                            </View>
+                        ) : dataLoading ? (
+                            <View style={styles.trackerCard}>
+                                <Text style={styles.text}>
+                                    Завантаження результатів...
+                                </Text>
+                            </View>
+                        ) : loadError ? (
+                            <View style={styles.trackerCard}>
+                                <Text style={styles.text}>
+                                    {loadError}
+                                </Text>
 
-                            <Pressable
-                                style={styles.primaryButton}
-                                onPress={loadResults}>
+                                <Pressable
+                                    style={styles.primaryButton}
+                                    onPress={loadResults}
+                                >
                                     <Text style={styles.primaryButtonText}>
                                         Повторити спробу
                                     </Text>
-                            </Pressable>
-                        </View>
-                    ) : results.length === 0 ? (
+                                </Pressable>
+                            </View>
+                        ) : results.length === 0 ? (
                         <View style={styles.trackerCard}>
                             <Text style={styles.text}>
                                 Результатів поки немає.
@@ -522,14 +595,22 @@ const Tracker = ({ navigation }: Props) => {
                         style={[
                             styles.addResultButton,
                             {
-                                opacity: dataLoading || loadError ? 0.5 : 1,
+                                opacity: isLoading || (
+                                    sessionToken !== null &&
+                                    (dataLoading || loadError !== null)
+                                ) ? 0.5 : 1,
                             },
                         ]}
                         onPress={openAddModal}
-                        disabled={dataLoading || loadError !== null}
+                        disabled={
+                            isLoading || (
+                                sessionToken !== null &&
+                                (dataLoading || loadError !== null)
+                            )
+                        }
                     >
                         <Text style={styles.primaryButtonText}>
-                            {dataLoading
+                            {isLoading || (sessionToken !== null && dataLoading)
                                 ? "Завантаження..."
                                 : "+ Додати результат"}
                         </Text>
@@ -548,7 +629,8 @@ const Tracker = ({ navigation }: Props) => {
 
 
                 <Modal
-                    visible={modalVisible}
+                    
+                    visible={sessionToken !== null && modalVisible}
                     transparent={true}
                     animationType="fade"
                     onRequestClose={closeModal}

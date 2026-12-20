@@ -11,18 +11,46 @@ export class AppError extends Error {
 
 function errorMiddleware(
     err: Error | AppError,
-    req: Request,
+    _req: Request,
     res: Response,
-    _next: NextFunction
+    next: NextFunction
 ) {
-    console.error(err);
+    if (res.headersSent) {
+        next(err);
+        return;
+    }
 
-    const statusCode = err instanceof AppError
-        ? err.statusCode
-        : 500;
+    if (
+        err instanceof AppError &&
+        err.statusCode >= 400 &&
+        err.statusCode < 500
+    ) {
+        res.status(err.statusCode).json({
+            message: err.message
+        });
+        return;
+    }
 
-    res.status(statusCode).json({
-        message: err.message || "Internal server error"
+    const type = (err as Error & { type?: string }).type;
+
+    if (type === "entity.parse.failed") {
+        res.status(400).json({
+            message: "Invalid JSON"
+        });
+        return;
+    }
+
+    if (type === "entity.too.large") {
+        res.status(413).json({
+            message: "Request body is too large"
+        });
+        return;
+    }
+
+    console.error("Internal API error", err.name);
+
+    res.status(500).json({
+        message: "Internal server error"
     });
 }
 
