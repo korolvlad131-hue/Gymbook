@@ -1,9 +1,13 @@
 import express from "express";
 import controller from "../controller/gym-controller";
+import { authMiddleware } from "../middleware/auth-middleware";
 
 const router = express.Router();
 
 router.get("/classes", controller.getClasses);
+
+router.use("/bookings", authMiddleware);
+router.use("/results", authMiddleware);
 
 router.get("/bookings", controller.getBookings);
 router.post("/bookings", controller.createBooking);

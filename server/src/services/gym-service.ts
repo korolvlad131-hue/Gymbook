@@ -44,8 +44,10 @@ class GymService {
         return booking;
     }
 
-    async getBookings() {
-        const bookings = await db.orm.public.Booking.all();
+    async getBookings(userId: number) {
+        const bookings = await db.orm.public.Booking
+        .where({ userId })
+        .all();
 
         return bookings;
     }
@@ -92,8 +94,10 @@ class GymService {
         return tracker;
     }
 
-    async getResults() {
-        const results = await db.orm.public.Result.all();
+    async getResults(userId: number) {
+        const results = await db.orm.public.Result
+        .where({ userId })
+        .all();
 
         return results;
     }
@@ -103,7 +107,8 @@ class GymService {
         exercise: string,
         value: number,
         unit: string,
-        date: string
+        date: string,
+        userId: number
     ) {
         if (!Number.isInteger(id) || id <= 0) {
             throw new AppError("Invalid result ID", 400);
@@ -126,7 +131,7 @@ class GymService {
         }
 
         const result = await db.orm.public.Result
-            .where({ id })
+            .where({ id, userId })
             .first();
 
         if (!result) {
@@ -134,7 +139,7 @@ class GymService {
         }
 
         const tracker = await db.orm.public.Result
-            .where({ id })
+            .where({ id, userId })
             .update({
                 exercise,
                 value,
@@ -145,13 +150,13 @@ class GymService {
         return tracker;
     }
 
-    async deleteResult(id: number) {
+    async deleteResult(id: number, userId: number) {
         if (!Number.isInteger(id) || id <= 0) {
             throw new AppError("Invalid result ID", 400);
         }
 
         const result = await db.orm.public.Result
-            .where({ id })
+            .where({ id, userId })
             .first();
 
         if (!result) {
@@ -159,7 +164,7 @@ class GymService {
         }
 
         const tracker = await db.orm.public.Result
-            .where({ id })
+            .where({ id, userId })
             .delete();
 
         return tracker;
